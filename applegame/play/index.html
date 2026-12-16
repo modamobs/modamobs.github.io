@@ -568,6 +568,7 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
             <dt data-t="myBest">내 최고 기록</dt><dd id="over-best">0개</dd>
           </dl>
         </div>
+        <p class="promo" id="attend" hidden></p>
         <p class="promo" id="promo" hidden></p>
         <button class="btn more" id="more-yes" hidden data-th="more">광고 보고 이 판 30초 더 하기<small>한 판에 한 번 · 늘어난 점수도 순위에 들어가요</small></button>
         <div class="pick" role="group" aria-label="다음 판 모드" data-ta="nextMode">
@@ -1188,7 +1189,7 @@ function hud() {
   $('timer').classList.toggle('urgent', S.started && !S.over && S.time <= 10);
   // one line for how the mode plays, one for whether this game is ranked
   $('sub').textContent = (MODES[S.mode].drop ? t('sub.drop') + '\n' : MODES[S.mode].path ? t('sub.path') + '\n' : '') +
-    t(lbOn() ? 'sub.ranked' : 'sub.local') + (promoOn() ? '\n' + PROMO_RULE : '');
+    t(lbOn() ? 'sub.ranked' : 'sub.local') + (promoOn() ? '\n' + PROMO_RULE : '') + (attendOn() ? '\n출석: ' + ATTEND_RULE : '');
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === S.mode);
   $('sound').setAttribute('aria-pressed', prefs.sound);
   $('sound').textContent = t(prefs.sound ? 'soundOn' : 'soundOff');
@@ -1332,13 +1333,20 @@ stage.addEventListener('pointerdown', e => {
   drag = { id: e.pointerId, a: p, b: p };
   showSel();
 });
+// A selection that adds up to 10 is picked the moment it does, without waiting for the finger to lift: the apples
+// are 1 to 9, so a growing selection only passes 10 on the way to more, never reaches it early. The drag ends there;
+// the finger has to lift before the next one starts.
 stage.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
-  if (drag.path) { tracePath(e); showPath(); return; }
+  if (drag.path) {
+    tracePath(e);
+    if (showPath().s === 10) release(e);
+    return;
+  }
   const p = cellAt(e);
   if (p.r === drag.b.r && p.c === drag.b.c) return;
   drag.b = p;
-  showSel();
+  if (showSel().s === 10) release(e);
 });
 function release(e) {
   if (!drag || e.pointerId !== drag.id) return;
@@ -1460,7 +1468,7 @@ function askReview(newBest) {
   setTimeout(() => {
     if (!S.over || !$('nick-form').hidden) return;
     // not over a Toss points payment either: try again at the next new best
-    if (promoBusy || $('promo').classList.contains('got')) { r.at = 0; store('apple-review', r); return; }
+    if (promoBusy || attendBusy || $('promo').classList.contains('got') || $('attend').classList.contains('got')) { r.at = 0; store('apple-review', r); return; }
     Promise.resolve().then(ask).catch(() => {});
   }, 1500);
 }
@@ -1532,7 +1540,7 @@ async function promoGame() {
   promoBusy = true;
   showPromo('토스 포인트 받는 중…');
   let r;
-  try { r = await window.Toss.reward(1); } catch (e) { r = { ok: false, code: 'ERROR' }; }
+  try { r = await window.Toss.reward(1, 'game'); } catch (e) { r = { ok: false, code: 'ERROR' }; }
   promoBusy = false;
   const q = promoState();
   const here = S === g && S.over; // still on this game's result sheet
@@ -1553,6 +1561,70 @@ async function promoGame() {
     return;
   }
   if (here) showPromo(`포인트를 받지 못했어요<small>다음 판이 끝나면 다시 받아요</small>`);
+}
+
+// ---------- daily attendance (Toss points) ----------
+// Inside Toss the day's first finished game pays 1 Toss point, and every third day in a row 1 more (console
+// promotion "사과 게임 매일 출석 1원", made 2026-11-21: 1원 a time, 2원 a day per user; the bridge pays it as
+// window.Toss.reward(1, 'attend')). A missed day starts the run again. The day turns over at midnight Korea time.
+// What today still owes is kept on the device and goes down before each call, so a call cut off midway is never
+// paid twice and a failed one is tried again after the next game.
+const ATTEND_BONUS = 3, ATTEND_RULE = '매일 첫 판 1원, 3일 연속마다 1원 더';
+let attendOff = false, attendBusy = false; // off: the promotion is not running (not started yet, or over)
+function attendOn() { return !!window.Toss?.reward && !attendOff; }
+function dayBefore(day) {
+  const d = new Date(day + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+const attendPay = n => (n % ATTEND_BONUS === 0 ? 2 : 1); // what the n-th day in a row pays
+const attendNext = a => `연속 ${a.streak}일째 · 내일 오면 ${attendPay(a.streak + 1)}원`;
+async function attendGame() {
+  if (!attendOn() || S.score <= 0) return;
+  const g = S, today = todayKey(), el = $('attend');
+  const a = load('apple-attend', { last: '', streak: 0, owe: 0 });
+  if (a.last !== today) {
+    a.streak = a.last === dayBefore(today) ? a.streak + 1 : 1;
+    a.last = today;
+    a.owe = attendPay(a.streak);
+    store('apple-attend', a);
+  }
+  const show = (html, got) => {
+    if (S !== g || !S.over) return; // only on this game's result sheet
+    el.innerHTML = html;
+    el.classList.toggle('got', !!got);
+    el.hidden = false;
+  };
+  if (attendBusy) return;
+  if (!a.owe) { show(`오늘 출석 완료<small>${attendNext(a)}</small>`); return; }
+  attendBusy = true;
+  show('출석 포인트 받는 중…');
+  let paid = 0, code = '';
+  while (a.owe > 0) {
+    a.owe--;
+    store('apple-attend', a);
+    let r;
+    try { r = await window.Toss.reward(1, 'attend'); } catch (e) { r = { ok: false, code: 'ERROR' }; }
+    if (r && r.ok) { paid++; continue; }
+    a.owe++; // not paid: owed again after the next game
+    store('apple-attend', a);
+    code = String(r && r.code);
+    break;
+  }
+  attendBusy = false;
+  if (paid) {
+    const bonus = paid > 1 ? `${a.streak}일 연속 보너스 포함 · ` : '';
+    show(`출석 포인트 <b>${paid}원</b>을 받았어요!<small>${bonus}${attendNext(a)}</small>`, true);
+    play('harvest-big', 0.6);
+  }
+  // 4100 unknown promotion, 4109 not running, 4112 out of money, 4116 over budget: stop offering it for now
+  if (['4100', '4109', '4112', '4116', 'UNSUPPORTED'].includes(code)) {
+    attendOff = true;
+    if (!paid && S === g) el.hidden = true;
+    hud();
+    return;
+  }
+  if (code && !paid) show(`출석 포인트를 받지 못했어요<small>다음 판이 끝나면 다시 받아요</small>`);
 }
 
 // ---------- the other modes ----------
@@ -1598,7 +1670,9 @@ function end(reason) {
   if (ranked) markRanked(S.day, rankKey(S.mode), S.score, !!S.extra);
   if (!S.restored && first) track('game_complete', { mode: S.mode, score: S.score, reason, ranked });
   $('promo').hidden = true;
+  $('attend').hidden = true;
   if (!S.restored && first) promoGame();
+  if (!S.restored && first) attendGame();
   $('timer').classList.remove('urgent');
   play('bell', 0.8);
   $('over-best').textContent = t('count', { n: best });
