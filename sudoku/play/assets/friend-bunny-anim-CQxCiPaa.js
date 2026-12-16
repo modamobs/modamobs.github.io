@@ -1,0 +1,1 @@
+var e=`/sudoku/play/assets/friend-bunny-anim-CBeBwIox.webp`;export{e as default};

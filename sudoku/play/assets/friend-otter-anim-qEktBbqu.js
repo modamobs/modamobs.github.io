@@ -1,0 +1,1 @@
+var e=`/sudoku/play/assets/friend-otter-anim-TtJmI9Ir.webp`;export{e as default};

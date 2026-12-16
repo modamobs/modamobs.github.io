@@ -1,0 +1,1 @@
+var e=``+new URL(`friend-penguin-anim-r9Rc5vNl.webp`,import.meta.url).href;export{e as default};

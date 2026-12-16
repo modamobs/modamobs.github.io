@@ -1,0 +1,1 @@
+var e=``+new URL(`friend-hedgehog-anim-cjI49qLj.webp`,import.meta.url).href;export{e as default};

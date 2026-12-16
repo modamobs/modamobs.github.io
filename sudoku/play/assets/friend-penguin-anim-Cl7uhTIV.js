@@ -1,0 +1,1 @@
+var e=`/sudoku/play/assets/friend-penguin-anim-r9Rc5vNl.webp`;export{e as default};

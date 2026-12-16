@@ -1,0 +1,1 @@
+var e=`/sudoku/play/assets/friend-hedgehog-anim-cjI49qLj.webp`;export{e as default};
