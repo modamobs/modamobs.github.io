@@ -175,24 +175,34 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
 /* each mode has its own felt, so a glance at the tray tells which one is being played */
 .crate[data-mode="drop14"] { --tint: rgba(28, 92, 150, .38); }
 .crate[data-mode="path14"] { --tint: rgba(150, 104, 30, .40); }
-/* the mode's name pops up over a new board and goes at the first touch (modeTag() below) */
-.mode-tag {
-  position: absolute; left: 50%; top: 42%; z-index: 3; pointer-events: none;
-  transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 24px); box-sizing: border-box;
-  padding: 12px 22px 13px; border-radius: 16px; text-align: center;
+.coach-tip .mode { display: block; font-size: .8rem; color: var(--muted); }
+/* Until the first touch the board is frosted over and the numbers are gone, so nobody can work out their moves
+   before the clock runs. The mode card sits on it; the touch that lifts it starts the clock (veil() below). */
+.veil {
+  position: absolute; inset: calc(var(--frame) * -.4); z-index: 3; border-radius: 16px;
+  display: grid; place-items: center;
+  background: rgba(20, 46, 30, .28);
+  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+  animation: veil-in .25s ease-out;
+}
+.veil.lift { animation: veil-out .22s ease-in forwards; pointer-events: none; }
+@keyframes veil-in { from { opacity: 0; } }
+@keyframes veil-out { to { opacity: 0; } }
+.crate.veiled .a b { color: transparent; }
+.veil .card {
+  max-width: calc(100% - 24px); box-sizing: border-box;
+  padding: 14px 24px 15px; border-radius: 16px; text-align: center;
   background: var(--fuzz), var(--card); color: var(--ink);
   box-shadow: 0 3px 0 var(--card-edge), 0 6px 14px var(--shade);
-  animation: mode-tag 1.9s ease-out forwards;
 }
-.mode-tag b { display: block; font-family: var(--display); font-weight: 400; font-size: 1.7rem; line-height: 1.1; color: var(--red); }
-.mode-tag span { display: block; margin-top: 4px; font-size: .85rem; color: var(--muted); }
-@keyframes mode-tag {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(.8); }
-  12% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
-  20%, 72% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -60%) scale(.96); }
+.veil .card b { display: block; font-family: var(--display); font-weight: 400; font-size: 1.7rem; line-height: 1.1; color: var(--red); }
+.veil .card span { display: block; margin-top: 4px; font-size: .85rem; color: var(--muted); }
+.veil .card em {
+  display: block; margin-top: 12px; font-style: normal; font-weight: 700; font-size: 1rem; color: var(--ink);
+  animation: veil-pulse 1.4s ease-in-out infinite;
 }
-.coach-tip .mode { display: block; font-size: .8rem; color: var(--muted); }
+@keyframes veil-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .veil, .veil.lift, .veil .card em { animation: none; } }
 .crate::before {
   /* stitched hem around the tray */
   content: ""; position: absolute; inset: calc(var(--frame) * .4); pointer-events: none;
@@ -277,24 +287,24 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
   background: rgba(255, 250, 240, .1);
 }
 .sel.hit { border-color: var(--pick); border-width: 4px; background: rgba(255, 211, 77, .16); }
-.sel .sum, .psum {
-  position: absolute; top: -16px; right: -12px;
+/* the running sum floats a little above the finger (placeSum() below), where the finger doesn't cover it */
+.psum {
+  position: absolute; z-index: 2; pointer-events: none; transform: translate(-50%, -50%);
   min-width: 34px; padding: 3px 9px 4px; box-sizing: border-box; border-radius: 12px;
   background: var(--fuzz), var(--card); box-shadow: 0 2px 0 var(--card-edge), 0 3px 6px var(--shade);
   font-family: var(--display); font-size: 1.3rem; line-height: 1; text-align: center; color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.sel.hit .sum, .psum.hit { background: var(--fuzz), var(--red); box-shadow: 0 2px 0 var(--red-deep); color: var(--thread); }
-.sel.over .sum, .psum.over { text-decoration: line-through; color: var(--muted); }
+.psum.hit { background: var(--fuzz), var(--red); box-shadow: 0 2px 0 var(--red-deep); color: var(--thread); }
+.psum.over { text-decoration: line-through; color: var(--muted); }
 
-/* 이어 긋기: a cream thread through the picked apples, yellow when they make 10; the sum rides on the last apple */
+/* 이어 긋기: a cream thread through the picked apples, yellow when they make 10 */
 .path { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; } /* under the apples */
 .path polyline {
   fill: none; stroke: var(--thread); stroke-width: 7px; stroke-linecap: round; stroke-linejoin: round;
   stroke-dasharray: 1px 11px; filter: drop-shadow(0 1px 1px var(--shade));
 }
 .path.hit polyline { stroke: var(--pick); stroke-width: 9px; }
-.psum { position: absolute; right: auto; z-index: 2; pointer-events: none; transform: translate(-10%, -135%); }
 
 .plus {
   position: absolute; pointer-events: none; transform: translate(-50%, -50%);
@@ -400,15 +410,6 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
 .sheet .row { display: flex; gap: 8px; }
 /* time is up: watch an ad for 30 more seconds on the same board (moreTime() below) */
 .btn.more { background: var(--fuzz), var(--pick); }
-/* Toss points (promoGame): a felt label on the result sheet */
-.promo {
-  margin: 0; padding: 8px 12px; border-radius: 12px; text-align: center; word-break: keep-all;
-  background: var(--fuzz), var(--card); color: var(--ink); font-family: var(--display); font-size: .95rem;
-  box-shadow: 0 2px 0 var(--card-edge);
-}
-.promo b { color: var(--red); font-weight: 400; }
-.promo small { display: block; margin-top: 2px; font-family: var(--body); font-size: .72rem; color: var(--muted); }
-.promo.got { background: var(--fuzz), var(--pick); }
 .btn.more small { display: block; margin-top: 3px; font-family: inherit; font-size: 0.72rem; color: var(--ink); opacity: .75; }
 /* a game that used the extra 30 seconds, on the receipt and the board */
 .receipt .total dd small { font-size: 0.8rem; color: var(--muted); margin-left: 4px; }
@@ -489,6 +490,84 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
 .lb-list .empty { display: block; border: 0; text-align: center; padding: 14px 0; color: var(--muted); }
 .lb-me { font-size: 0.8rem; line-height: 1.35; text-align: center; min-height: 2.7em; color: var(--muted); display: flex; align-items: center; justify-content: center; }
 .linkish { border: 0; background: none; color: var(--thread); font-size: 0.8rem; text-decoration: underline; cursor: pointer; padding: 2px; }
+.links { display: flex; justify-content: center; gap: 14px; }
+
+/* ---- 꾸미기: looks bought with picked apples (looks() below). On a ranking line: the fruit in front of the name,
+   a border round it, a title under it, and the line's background. ---- */
+.lb-list .who { display: flex; flex-direction: column; min-width: 0; }
+.nm { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.nm > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr { flex: none; display: inline-block; width: 1.3em; height: 1.3em; background: center / contain no-repeat; }
+.fr.dot { width: .95em; height: .95em; border-radius: 50%; }
+.tt { display: block; font-size: .68rem; line-height: 1.25; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nm.bd > span { padding: 0 6px; border-radius: 8px; border: 2px solid var(--bd); }
+.bd-mint { --bd: #5fc9a3; }
+.bd-sky { --bd: #5aaee8; }
+.bd-rose { --bd: #ec7f9d; }
+.bd-gold { --bd: #e2a91f; }
+.bd-gold > span { background: rgba(255, 214, 90, .3); }
+.bd-rainbow { --bd: transparent; } /* the colours are a gradient under the clear border */
+.nm.bd-rainbow > span {
+  background: linear-gradient(var(--card), var(--card)) padding-box,
+    linear-gradient(90deg, #f25f5c, #ffc94d, #5ccf86, #5aaee8, #a77cf2, #f25f5c, #ffc94d, #5ccf86, #5aaee8, #a77cf2, #f25f5c) border-box;
+  background-size: 100% 100%, 200% 100%;
+  animation: bd-flow 3s linear infinite;
+}
+@keyframes bd-flow { from { background-position: 0 0, 0% 0; } to { background-position: 0 0, 100% 0; } }
+.lb-list li.rb { border-radius: 8px; border-bottom-color: transparent; }
+.lb-list li.rb-orchard, .rbar.rb-orchard { background: linear-gradient(90deg, rgba(96, 170, 80, .42), rgba(96, 170, 80, .14)); }
+.lb-list li.rb-sunset, .rbar.rb-sunset { background: linear-gradient(90deg, rgba(250, 128, 84, .5), rgba(255, 196, 112, .2)); }
+.lb-list li.rb-night, .rbar.rb-night { background: linear-gradient(90deg, #3b4380, #5b4c8c); color: #fff6e8; }
+.lb-list li.rb-night .n, .lb-list li.rb-night .tt { color: #d8d2ff; }
+.lb-list li.rb-golden, .rbar.rb-golden {
+  background: linear-gradient(100deg, rgba(236, 182, 52, .5) 0%, rgba(255, 238, 168, .9) 45%, rgba(236, 182, 52, .5) 62%);
+  background-size: 250% 100%; animation: rb-shine 3.2s ease-in-out infinite;
+}
+@keyframes rb-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.lb-list li.me.rb { box-shadow: inset 0 0 0 2px var(--pick); }
+@media (prefers-reduced-motion: reduce) { .nm.bd-rainbow > span, .lb-list li.rb-golden, .rbar.rb-golden { animation: none; } }
+
+/* the 꾸미기 sheet: the wallet, my ranking line with the item being looked at tried on, and the items */
+.wallet { margin: 4px 0 0; text-align: center; font-family: var(--display); font-size: 1.05rem; }
+.wallet b { color: var(--red); font-weight: 400; }
+.lb-list.looks-preview { height: auto; min-height: 0; overflow: visible; margin-top: 8px; }
+.looks-preview li { border-bottom: 0; }
+.modes.looks-tabs { grid-template-columns: repeat(4, 1fr); margin-top: 8px; }
+.looks-tabs .chip { padding-left: 2px; padding-right: 2px; font-size: .85rem; }
+.looks-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: start;
+  height: min(34vh, 320px); min-height: 7em; overflow: auto; padding: 3px; touch-action: pan-y; overscroll-behavior: none;
+}
+.lb-sheet > .receipt > .looks-grid { flex-shrink: 1; }
+.look {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+  padding: 8px 4px 7px; border: 0; border-radius: 12px; background: rgba(120, 90, 60, .06); color: var(--ink);
+  font: inherit; cursor: pointer; box-shadow: inset 0 0 0 2px var(--card-edge);
+}
+.look.on { box-shadow: inset 0 0 0 3px var(--red); background: rgba(210, 56, 43, .08); }
+.look.ask { box-shadow: inset 0 0 0 3px var(--pick); background: rgba(255, 211, 77, .28); }
+.look.locked .sw, .look.locked .ln { opacity: .5; }
+.look .sw { height: 38px; width: 100%; display: grid; place-items: center; }
+.look .sw .fr { width: 38px; height: 38px; }
+.look .sw .fr.dot { width: 26px; height: 26px; }
+.look .sw .nm { font-size: .85rem; }
+.look .sw .rbar { width: 86%; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--card-edge); }
+.look .ln { font-family: var(--display); font-size: .88rem; line-height: 1.15; text-align: center; word-break: keep-all; }
+.look .st { font-size: .7rem; line-height: 1.25; color: var(--muted); text-align: center; word-break: keep-all; }
+.look .st.price { font-family: var(--display); font-size: .82rem; color: var(--red); }
+.look .st.far { color: var(--muted); }
+.look.on .st { color: var(--red); }
+.wallet-how { margin: 2px 0 0; text-align: center; font-size: .74rem; color: var(--muted); word-break: keep-all; }
+.receipt dd small.add { margin-left: 5px; font-size: .78rem; color: var(--red); }
+/* 광고 보고 사과 2배 (doubleApples below): a small felt pill under the wallet */
+.receipt dd.dbl-row { grid-column: 1 / -1; margin-top: -2px; }
+.dbl {
+  border: 0; border-radius: 10px; padding: 5px 10px 6px; cursor: pointer;
+  background: var(--fuzz), var(--pick); color: var(--ink); font-family: var(--display); font-size: .85rem;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .22);
+}
+.dbl:active { transform: translateY(2px); box-shadow: none; }
+.dbl:disabled { opacity: .6; transform: none; }
 
 @media (max-width: 380px) {
   .bar { gap: 5px; }
@@ -548,6 +627,7 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
       <button class="chip" id="sound" aria-pressed="true">소리 켬</button>
       <button class="chip" id="restart" data-t="newGame">새 판</button>
       <button class="chip" id="rank" hidden data-t="weekly">주간 순위</button>
+      <button class="chip" id="looks-btn" data-t="looks">꾸미기</button>
       <select class="chip lang" id="lang" aria-label="Language" hidden></select>
     </div>
   </header>
@@ -566,10 +646,10 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
           <hr>
           <dl>
             <dt data-t="myBest">내 최고 기록</dt><dd id="over-best">0개</dd>
+            <dt data-t="wallet">사과 지갑</dt><dd id="over-wallet">0개</dd>
+            <dd class="dbl-row" id="dbl-row" hidden><button class="dbl" id="dbl" type="button"></button></dd>
           </dl>
         </div>
-        <p class="promo" id="attend" hidden></p>
-        <p class="promo" id="promo" hidden></p>
         <button class="btn more" id="more-yes" hidden data-th="more">광고 보고 이 판 30초 더 하기<small>한 판에 한 번 · 늘어난 점수도 순위에 들어가요</small></button>
         <div class="pick" role="group" aria-label="다음 판 모드" data-ta="nextMode">
           <div class="modes">
@@ -588,7 +668,10 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
           <input id="nick" maxlength="12" placeholder="닉네임" autocomplete="nickname" enterkeyhint="done" aria-label="닉네임" data-tp="nick" data-ta="nick">
           <button class="btn primary" type="submit" data-t="change">바꾸기</button>
         </form>
-        <button class="btn" id="share" data-t="share">공유하기</button>
+        <div class="row">
+          <button class="btn" id="over-looks" data-t="looks">꾸미기</button>
+          <button class="btn" id="share" data-t="share">공유하기</button>
+        </div>
         <div class="copied" id="copied" aria-live="polite"></div>
       </div>
     </div>
@@ -610,7 +693,29 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
           <button class="btn" id="lb-close" data-t="close">닫기</button>
           <button class="btn primary" id="lb-play" data-t="playOne">한 판 하기</button>
         </div>
-        <button class="linkish" id="lb-rename" data-t="renameNick">닉네임 바꾸기</button>
+        <div class="links">
+          <button class="linkish" id="lb-rename" data-t="renameNick">닉네임 바꾸기</button>
+          <button class="linkish" id="lb-looks" data-t="looks">꾸미기</button>
+        </div>
+      </div>
+    </div>
+    <div class="overlay" id="looks" hidden>
+      <div class="sheet lb-sheet" role="dialog" aria-labelledby="looks-title">
+        <div class="receipt">
+          <h2 class="shop" id="looks-title" data-t="looks">꾸미기</h2>
+          <p class="wallet" id="wallet"></p>
+          <p class="wallet-how" data-t="walletHow">한 판에 딴 사과만큼 지갑에 모여요</p>
+          <ol class="lb-list looks-preview" id="looks-preview"></ol>
+          <div class="modes looks-tabs" role="group" aria-label="꾸미기" data-ta="looks">
+            <button class="chip" data-lk="f" aria-pressed="true" data-t="lk.f">과일</button>
+            <button class="chip" data-lk="t" aria-pressed="false" data-t="lk.t">칭호</button>
+            <button class="chip" data-lk="b" aria-pressed="false" data-t="lk.b">테두리</button>
+            <button class="chip" data-lk="r" aria-pressed="false" data-t="lk.r">줄 배경</button>
+          </div>
+          <hr>
+          <div class="looks-grid" id="looks-grid"></div>
+        </div>
+        <button class="btn" id="looks-close" data-t="close">닫기</button>
       </div>
     </div>
   </main>
@@ -862,6 +967,7 @@ const T = {
   'mode.box': ['기본', 'Classic', 'ベーシック', '基本', '基本'],
   'mode.drop': ['떨어지기', 'Falling', 'おちもの', '掉落', '掉落'],
   'mode.path': ['이어 긋기', 'Chain', 'つなげる', '连线', '連線'],
+  tapStart: ['터치하면 시작', 'Touch to start', 'タッチでスタート', '轻触开始', '輕觸開始'],
   'rule.box': ['네모로 묶어 합 10', 'Box apples that add up to 10', '四角で囲んで合計10', '框住总和为10的苹果', '框住總和為10的蘋果'],
   'rule.drop': ['딴 자리로 위의 사과가 떨어져요', 'Apples above fall into the gaps', 'とった所に上のりんごが落ちる', '上方的苹果会落下补位', '上方的蘋果會落下補位'],
   tryMode: ['<b>{mode}</b> 해 보기', 'Try <b>{mode}</b>', '<b>{mode}</b>で遊んでみる', '试试<b>{mode}</b>模式', '試試<b>{mode}</b>模式'],
@@ -926,6 +1032,51 @@ const T = {
   loadFail: ['순위를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', "Couldn't load the ranking. Check your connection.", 'ランキングを読み込めませんでした。接続を確認してください。',
     '无法加载排行，请检查网络连接。', '無法載入排行，請檢查網路連線。'],
   newNick: ['새 닉네임 (12자까지)', 'New nickname (up to 12 characters)', '新しいニックネーム（12文字まで）', '新昵称（最多12个字）', '新暱稱（最多12個字）'],
+  // 꾸미기
+  looks: ['꾸미기', 'Customize', 'きせかえ', '装扮', '裝扮'],
+  wallet: ['사과 지갑', 'Apple wallet', 'りんごのおさいふ', '苹果钱包', '蘋果錢包'],
+  walletHave: ['내 사과 {n}개', 'My apples: {n}', 'わたしのりんご {n}個', '我的苹果 {n}个', '我的蘋果 {n}個'],
+  dbl: ['광고 보고 사과 +{n} 더 받기', 'Watch an ad for +{n} apples', '広告を見てりんご+{n}', '看广告再得{n}个苹果', '看廣告再得{n}個蘋果'],
+  walletHow: ['한 판에 딴 사과만큼 지갑에 모여요', 'Every apple you pick in a game goes into your wallet', '1ゲームでとったりんごがそのままたまります',
+    '每局摘到多少苹果，钱包就存多少', '每局摘到多少蘋果，錢包就存多少'],
+  'lk.f': ['과일', 'Fruit', 'くだもの', '水果', '水果'],
+  'lk.t': ['칭호', 'Title', '称号', '称号', '稱號'],
+  'lk.b': ['테두리', 'Border', 'わく', '边框', '邊框'],
+  'lk.r': ['줄 배경', 'Row', '背景', '背景', '背景'],
+  inUse: ['사용 중', 'In use', '使用中', '使用中', '使用中'],
+  inUseOff: ['사용 중 · 누르면 빼기', 'In use · tap to remove', '使用中・タップで外す', '使用中 · 点击取下', '使用中 · 點擊取下'],
+  use: ['쓰기', 'Use', '使う', '使用', '使用'],
+  price: ['사과 {n}개', '{n} apples', 'りんご{n}個', '{n}个苹果', '{n}個蘋果'],
+  buyFor: ['사과 {n}개로 사기', 'Buy for {n} apples', 'りんご{n}個で買う', '用{n}个苹果购买', '用{n}個蘋果購買'],
+  'need.drop': ['떨어지기에서 사과 1,000개<br>({n}/1,000)', 'Pick 1,000 in Falling<br>({n}/1,000)', 'おちもので1,000個<br>({n}/1,000)', '在掉落中摘1,000个<br>({n}/1,000)', '在掉落中摘1,000個<br>({n}/1,000)'],
+  'need.path': ['이어 긋기에서 사과 1,000개<br>({n}/1,000)', 'Pick 1,000 in Chain<br>({n}/1,000)', 'つなげるで1,000個<br>({n}/1,000)', '在连线中摘1,000个<br>({n}/1,000)', '在連線中摘1,000個<br>({n}/1,000)'],
+  'need.days': ['7일 연속 플레이<br>({n}/7)', 'Play 7 days in a row<br>({n}/7)', '7日連続でプレイ<br>({n}/7)', '连续玩7天<br>({n}/7)', '連續玩7天<br>({n}/7)'],
+  'need.sweep': ['한 판에 사과 전부 따기', 'Clear every apple in one game', '1ゲームで全部とる', '一局摘光所有苹果', '一局摘光所有蘋果'],
+  'need.champ': ['주간 순위 1위 하기', 'Reach #1 on a weekly board', '週間ランキングで1位', '拿下每周排行第一', '拿下每週排行第一'],
+  'look.f.red': ['빨간 사과', 'Red apple', '赤りんご', '红苹果', '紅蘋果'],
+  'look.f.green': ['청사과', 'Green apple', '青りんご', '青苹果', '青蘋果'],
+  'look.f.peach': ['분홍 사과', 'Pink apple', 'ピンクりんご', '粉苹果', '粉蘋果'],
+  'look.f.plum': ['보라 사과', 'Purple apple', 'むらさきりんご', '紫苹果', '紫蘋果'],
+  'look.f.blue': ['파란 사과', 'Blue apple', 'ブルーりんご', '蓝苹果', '藍蘋果'],
+  'look.f.black': ['흑사과', 'Black apple', 'くろりんご', '黑苹果', '黑蘋果'],
+  'look.f.gold': ['황금 사과', 'Golden apple', '金のりんご', '金苹果', '金蘋果'],
+  'look.t.sprout': ['사과 새싹', 'Apple Sprout', 'りんごの芽', '苹果新芽', '蘋果新芽'],
+  'look.t.farmer': ['사과 농부', 'Apple Farmer', 'りんご農家', '苹果农夫', '蘋果農夫'],
+  'look.t.orchard': ['과수원 주인', 'Orchard Owner', '果樹園のあるじ', '果园园主', '果園園主'],
+  'look.t.dropper': ['떨어지기 달인', 'Falling Master', 'おちもの名人', '掉落达人', '掉落達人'],
+  'look.t.liner': ['이어 긋기 장인', 'Chain Artisan', 'つなげる職人', '连线工匠', '連線工匠'],
+  'look.t.regular': ['개근상', 'Perfect Attendance', '皆勤賞', '全勤奖', '全勤獎'],
+  'look.t.sweep': ['싹쓸이', 'Clean Sweep', 'ぜんぶ収穫', '一扫而空', '一掃而空'],
+  'look.t.champ': ['주간 1위', 'Weekly #1', '週間1位', '周冠军', '週冠軍'],
+  'look.b.mint': ['민트', 'Mint', 'ミント', '薄荷', '薄荷'],
+  'look.b.sky': ['하늘', 'Sky', 'そら', '天蓝', '天藍'],
+  'look.b.rose': ['장미', 'Rose', 'ローズ', '玫瑰', '玫瑰'],
+  'look.b.gold': ['황금', 'Gold', 'ゴールド', '金色', '金色'],
+  'look.b.rainbow': ['무지개', 'Rainbow', 'にじ', '彩虹', '彩虹'],
+  'look.r.orchard': ['과수원', 'Orchard', '果樹園', '果园', '果園'],
+  'look.r.sunset': ['노을', 'Sunset', '夕焼け', '晚霞', '晚霞'],
+  'look.r.night': ['밤하늘', 'Night sky', '夜空', '夜空', '夜空'],
+  'look.r.golden': ['황금빛', 'Golden', 'こがね', '金光', '金光'],
 };
 // a random nickname for players who never chose one: word + apple + 4 digits, 12 characters at most
 const NICKS = {
@@ -1033,30 +1184,43 @@ function render() {
   }
   const sel = document.createElement('div');
   sel.className = 'sel'; sel.id = 'sel'; sel.hidden = true;
-  sel.innerHTML = '<span class="sum" id="sum"></span>';
   board.appendChild(sel);
   if (MODES[S.mode].path) {
     board.insertAdjacentHTML('afterbegin', // first, so the thread runs under the apples
       `<svg class="path" id="path" viewBox="0 0 ${S.C} ${S.R}" preserveAspectRatio="none" hidden>` +
       '<polyline vector-effect="non-scaling-stroke"/></svg>');
-    board.insertAdjacentHTML('beforeend', '<span class="psum" id="psum" hidden></span>');
   }
+  board.insertAdjacentHTML('beforeend', '<span class="psum" id="psum" hidden></span>');
   $('over').hidden = !S.over;
   paintApples();
   layout();
   hud();
   coach();
-  modeTag();
+  veil();
 }
 
-// A new board says which mode it is, unless the first-game coach is up (its tip names the mode instead).
-function modeTag() {
+// A new board is frosted over under a card with the mode and its rule until the first touch, so its numbers
+// can't be studied before the clock runs. Not while the first-game coach is up: it has to show the numbers,
+// and its tip names the mode instead.
+function veil() {
+  crate.classList.remove('veiled');
   if (S.started || S.over || $('coach')) return;
   const m = MODES[S.mode], el = document.createElement('div');
-  el.className = 'mode-tag'; el.id = 'mode-tag';
-  el.innerHTML = `<b>${m.label}</b><span>${m.rule}</span>`;
-  el.addEventListener('animationend', () => el.remove());
+  el.className = 'veil'; el.id = 'veil';
+  el.innerHTML = `<div class="card"><b>${m.label}</b><span>${m.rule}</span><em>${t('tapStart')}</em></div>`;
   board.appendChild(el);
+  crate.classList.add('veiled');
+}
+// The touch that lifts the veil only starts the clock; it doesn't pick, since the player couldn't see what was under it.
+function unveil() {
+  const el = $('veil');
+  if (!el) return false;
+  el.id = '';
+  el.classList.add('lift');
+  el.addEventListener('animationend', () => el.remove());
+  setTimeout(() => el.remove(), 400); // reduced motion: no animation, no animationend
+  crate.classList.remove('veiled');
+  return true;
 }
 
 // ---------- first-game coach ----------
@@ -1143,20 +1307,22 @@ function coachDone() {
 
 // ---------- art (optional) ----------
 // Drop felt-apple-1..3.png into www/art/ and they replace the drawn apples; see www/art/PROMPTS.md.
-const appleArt = [];
+const appleArt = [], artImgs = [];
 for (const n of [1, 2, 3]) {
   const im = new Image();
   im.onload = () => {
     appleArt.push(`url("art/felt-apple-${n}.png")`);
     appleArt.sort();
+    artImgs[n - 1] = im;
     document.documentElement.classList.add('art');
     paintApples();
   };
   im.src = `art/felt-apple-${n}.png`;
 }
 function paintApples() {
-  if (!appleArt.length) return;
-  for (const el of els) el.style.setProperty('--img', appleArt[(el.dataset.h >>> 13) % appleArt.length]);
+  const art = fruitArt(looks().on.f);
+  if (!art.length) return;
+  for (const el of els) el.style.setProperty('--img', art[(el.dataset.h >>> 13) % art.length]);
 }
 
 function layout() {
@@ -1245,15 +1411,36 @@ function showSel() {
   sel.style.height = `calc(${m.r2 - m.r1 + 1} * var(--ch))`;
   sel.classList.toggle('hit', s === 10);
   sel.classList.toggle('over', s > 10);
-  $('sum').textContent = s;
+  showSum(s);
   for (let r = 0; r < S.R; r++) for (let c = 0; c < S.C; c++) {
     const inside = r >= m.r1 && r <= m.r2 && c >= m.c1 && c <= m.c2 && S.g[r * S.C + c] > 0;
     els[r * S.C + c].classList.toggle('on', inside);
   }
   return { m, s, n };
 }
+// The sum sits about a finger's width above the touch point; near the top edge it goes beside the finger instead,
+// toward the middle of the board.
+const LIFT = 64;
+function showSum(s) {
+  const el = $('psum');
+  el.hidden = false;
+  el.textContent = s;
+  el.classList.toggle('hit', s === 10);
+  el.classList.toggle('over', s > 10);
+  placeSum();
+}
+function placeSum() {
+  const el = $('psum');
+  if (!drag || el.hidden) return;
+  const w = board.clientWidth, h = board.clientHeight, [x, y] = drag.at;
+  let px = x * w / S.C, py = y * h / S.R - LIFT;
+  if (py < 4) { py += LIFT; px += px < w / 2 ? LIFT : -LIFT; }
+  el.style.left = Math.max(18, Math.min(w - 18, px)) + 'px';
+  el.style.top = py + 'px';
+}
 function clearSel() {
   $('sel').hidden = true;
+  $('psum').hidden = true;
   for (const el of els) el.classList.remove('on');
 }
 
@@ -1293,19 +1480,12 @@ function showPath() {
   for (const i of p) s += S.g[i];
   const on = new Set(p);
   els.forEach((el, i) => el.classList.toggle('on', on.has(i)));
-  const svg = $('path'), sum = $('psum');
+  const svg = $('path');
   svg.toggleAttribute('hidden', !p.length); // an <svg> has no .hidden property
-  sum.hidden = !p.length;
+  if (!p.length) $('psum').hidden = true;
   svg.firstChild.setAttribute('points', p.map(i => `${i % S.C + 0.5},${Math.floor(i / S.C) + 0.5}`).join(' '));
   svg.classList.toggle('hit', s === 10);
-  if (p.length) {
-    const last = p[p.length - 1];
-    sum.textContent = s;
-    sum.style.left = `calc(${last % S.C + 0.5} * var(--cw))`;
-    sum.style.top = `calc(${Math.floor(last / S.C) + 0.5} * var(--ch))`;
-    sum.classList.toggle('hit', s === 10);
-    sum.classList.toggle('over', s > 10);
-  }
+  if (p.length) showSum(s);
   return { s, n: p.length };
 }
 function clearPath() {
@@ -1317,11 +1497,11 @@ function clearPath() {
 stage.addEventListener('pointerdown', e => {
   if (!S || S.over || e.target.closest('.overlay')) return;
   e.preventDefault();
-  stage.setPointerCapture(e.pointerId);
   unlockAudio();
+  if (unveil()) { startClock(); return; }
+  stage.setPointerCapture(e.pointerId);
   startClock();
   const p = cellAt(e);
-  $('mode-tag')?.remove();
   if ($('coach')) $('coach').hidden = true;
   if (MODES[S.mode].path) {
     // the first apple is caught anywhere in its cell
@@ -1330,7 +1510,7 @@ stage.addEventListener('pointerdown', e => {
     showPath();
     return;
   }
-  drag = { id: e.pointerId, a: p, b: p };
+  drag = { id: e.pointerId, a: p, b: p, at: toCells(e) };
   showSel();
 });
 // A selection that adds up to 10 is picked the moment it does, without waiting for the finger to lift: the apples
@@ -1343,6 +1523,8 @@ stage.addEventListener('pointermove', e => {
     if (showPath().s === 10) release(e);
     return;
   }
+  drag.at = toCells(e);
+  placeSum();
   const p = cellAt(e);
   if (p.r === drag.b.r && p.c === drag.b.c) return;
   drag.b = p;
@@ -1468,7 +1650,7 @@ function askReview(newBest) {
   setTimeout(() => {
     if (!S.over || !$('nick-form').hidden) return;
     // not over a Toss points payment either: try again at the next new best
-    if (promoBusy || attendBusy || $('promo').classList.contains('got') || $('attend').classList.contains('got')) { r.at = 0; store('apple-review', r); return; }
+    if (promoBusy || attendBusy || paidGame === S) { r.at = 0; store('apple-review', r); return; }
     Promise.resolve().then(ask).catch(() => {});
   }, 1500);
 }
@@ -1502,6 +1684,44 @@ async function moreTime() {
 }
 $('more-yes').addEventListener('click', moreTime);
 
+// ---------- 광고 보고 사과 2배 ----------
+// The result sheet offers, under the wallet, the game's apples once more into the wallet for a rewarded ad: once a
+// game, DBL_DAY times a day, only where a rewarded ad is loaded (the Android app and Toss). The score and the feats
+// stay as they were. A game that got 30 more seconds can still double, the longer total. Right after one ad the
+// next may still be loading, so the offer looks again for a few seconds.
+const DBL_DAY = 5;
+const dblState = () => { const d = load('apple-dbl', { day: '', n: 0 }); if (d.day !== todayKey()) { d.day = todayKey(); d.n = 0; } return d; };
+let dblWait = 0;
+function canDouble() {
+  const ad = window.rewardedAd;
+  return !!S && S.over && !S.restored && !S.dblN && S.score > 0 && dblState().n < DBL_DAY && !!ad && ad.ready();
+}
+function offerDouble(tries = 8) {
+  clearTimeout(dblWait);
+  const ok = canDouble();
+  $('dbl-row').hidden = !ok;
+  if (ok) { $('dbl').disabled = false; $('dbl').textContent = t('dbl', { n: S.score }); }
+  else if (tries > 0 && S && S.over && !S.dblN && window.rewardedAd) dblWait = setTimeout(() => offerDouble(tries - 1), 1000);
+}
+async function doubleApples() {
+  if (!canDouble()) return;
+  const g = S, n = S.score;
+  $('dbl').disabled = true;
+  let ok = false;
+  try { ok = await window.rewardedAd.show(); } catch (e) { ok = false; }
+  if (S !== g) return;
+  if (!ok) { offerDouble(); return; } // closed before the reward
+  g.dblN = n; // what the ad added, for the receipt if 30 more seconds come after
+  const d = dblState(), w = wallet();
+  d.n++; store('apple-dbl', d);
+  w.coins += n; w.earned += n; store('apple-wallet', w);
+  $('dbl-row').hidden = true;
+  $('over-wallet').innerHTML = t('count', { n: w.coins.toLocaleString() }) + `<small class="add">+${n * 2}</small>`;
+  play('harvest-big', 0.6);
+  track('apples_doubled', { mode: g.mode, apples: n });
+}
+$('dbl').addEventListener('click', doubleApples);
+
 // ---------- Toss points ----------
 // Inside Toss, every third finished game earns 1 Toss point, 3 a day at most (console promotion "사과 게임 세 판마다
 // 1원"; toss/bridge/index.js pays through window.Toss.reward). The count lives on the device, and it goes down
@@ -1515,40 +1735,38 @@ function promoState() {
   if (p.day !== todayKey()) { p.day = todayKey(); p.got = 0; }
   return p;
 }
-function showPromo(html, got) {
-  const el = $('promo');
-  el.innerHTML = html;
-  el.classList.toggle('got', !!got);
-  el.hidden = false;
+// One note on the result sheet at a time: the count to the next point is only news while the day's attendance
+// isn't. Payments always show.
+// Points are paid quietly: the result sheet says nothing about them (it was too busy); a paid game plays the
+// big harvest sound, and the review prompt stays off that game (askReview above).
+let paidGame = null;
+function paidSound(g) {
+  paidGame = g;
+  if (S === g && S.over) play('harvest-big', 0.6);
 }
 async function promoGame() {
   if (!promoOn() || S.score <= 0) return;
   const g = S, p = promoState();
   if (p.got >= PROMO_DAY) {
     store('apple-promo', p);
-    showPromo(`오늘 받을 포인트를 다 받았어요<small>내일 또 ${PROMO_RULE}</small>`);
     return;
   }
   p.n++;
   if (p.n < PROMO_EVERY || promoBusy) {
     store('apple-promo', p);
-    showPromo(`토스 포인트 <b>1원</b>까지 ${Math.max(1, PROMO_EVERY - p.n)}판 남았어요<small>${PROMO_RULE}</small>`);
     return;
   }
   p.n -= PROMO_EVERY;
   store('apple-promo', p);
   promoBusy = true;
-  showPromo('토스 포인트 받는 중…');
   let r;
   try { r = await window.Toss.reward(1, 'game'); } catch (e) { r = { ok: false, code: 'ERROR' }; }
   promoBusy = false;
   const q = promoState();
-  const here = S === g && S.over; // still on this game's result sheet
   if (r && r.ok) {
     q.got++;
     store('apple-promo', q);
-    if (here) showPromo(`토스 포인트 <b>1원</b>을 받았어요!<small>오늘 ${q.got}원 / ${PROMO_DAY}원</small>`, true);
-    play('harvest-big', 0.6);
+    paidSound(g);
     return;
   }
   q.n += PROMO_EVERY; // not paid: the three games count again next time
@@ -1556,11 +1774,8 @@ async function promoGame() {
   // 4100 unknown promotion, 4109 not running, 4112 out of money, 4116 over budget: stop offering it for now
   if (['4100', '4109', '4112', '4116', 'UNSUPPORTED'].includes(String(r && r.code))) {
     promoOff = true;
-    if (here) $('promo').hidden = true;
     hud();
-    return;
   }
-  if (here) showPromo(`포인트를 받지 못했어요<small>다음 판이 끝나면 다시 받아요</small>`);
 }
 
 // ---------- daily attendance (Toss points) ----------
@@ -1578,10 +1793,9 @@ function dayBefore(day) {
   return d.toISOString().slice(0, 10);
 }
 const attendPay = n => (n % ATTEND_BONUS === 0 ? 2 : 1); // what the n-th day in a row pays
-const attendNext = a => `연속 ${a.streak}일째 · 내일 오면 ${attendPay(a.streak + 1)}원`;
 async function attendGame() {
   if (!attendOn() || S.score <= 0) return;
-  const g = S, today = todayKey(), el = $('attend');
+  const g = S, today = todayKey();
   const a = load('apple-attend', { last: '', streak: 0, owe: 0 });
   if (a.last !== today) {
     a.streak = a.last === dayBefore(today) ? a.streak + 1 : 1;
@@ -1589,16 +1803,8 @@ async function attendGame() {
     a.owe = attendPay(a.streak);
     store('apple-attend', a);
   }
-  const show = (html, got) => {
-    if (S !== g || !S.over) return; // only on this game's result sheet
-    el.innerHTML = html;
-    el.classList.toggle('got', !!got);
-    el.hidden = false;
-  };
-  if (attendBusy) return;
-  if (!a.owe) { show(`오늘 출석 완료<small>${attendNext(a)}</small>`); return; }
+  if (attendBusy || !a.owe) return;
   attendBusy = true;
-  show('출석 포인트 받는 중…');
   let paid = 0, code = '';
   while (a.owe > 0) {
     a.owe--;
@@ -1612,19 +1818,12 @@ async function attendGame() {
     break;
   }
   attendBusy = false;
-  if (paid) {
-    const bonus = paid > 1 ? `${a.streak}일 연속 보너스 포함 · ` : '';
-    show(`출석 포인트 <b>${paid}원</b>을 받았어요!<small>${bonus}${attendNext(a)}</small>`, true);
-    play('harvest-big', 0.6);
-  }
+  if (paid) paidSound(g);
   // 4100 unknown promotion, 4109 not running, 4112 out of money, 4116 over budget: stop offering it for now
   if (['4100', '4109', '4112', '4116', 'UNSUPPORTED'].includes(code)) {
     attendOff = true;
-    if (!paid && S === g) el.hidden = true;
     hud();
-    return;
   }
-  if (code && !paid) show(`출석 포인트를 받지 못했어요<small>다음 판이 끝나면 다시 받아요</small>`);
 }
 
 // ---------- the other modes ----------
@@ -1669,13 +1868,14 @@ function end(reason) {
   const ranked = lbOn() && !S.restored;
   if (ranked) markRanked(S.day, rankKey(S.mode), S.score, !!S.extra);
   if (!S.restored && first) track('game_complete', { mode: S.mode, score: S.score, reason, ranked });
-  $('promo').hidden = true;
-  $('attend').hidden = true;
   if (!S.restored && first) promoGame();
   if (!S.restored && first) attendGame();
   $('timer').classList.remove('urgent');
   play('bell', 0.8);
   $('over-best').textContent = t('count', { n: best });
+  earnApples(reason);
+  $('over-wallet').innerHTML = t('count', { n: wallet().coins.toLocaleString() }) + (!S.restored && S.score > 0 ? `<small class="add">+${S.score + (S.dblN || 0)}</small>` : '');
+  offerDouble();
   $('more-yes').hidden = !canExtend(reason);
   $('more-yes').disabled = false;
   $('copied').textContent = '';
@@ -1755,7 +1955,7 @@ document.addEventListener('pointerdown', e => {
   setMenu(false);
   e.stopPropagation();
 }, true);
-menu.addEventListener('click', e => { if (e.target.closest('#restart, #rank')) setMenu(false); });
+menu.addEventListener('click', e => { if (e.target.closest('#restart, #rank, #looks-btn')) setMenu(false); });
 // each mode keeps its own best and its own weekly ranking; switching starts a fresh board
 for (const b of document.querySelectorAll('[data-mode]')) {
   b.addEventListener('click', () => {
@@ -1824,6 +2024,10 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 // a new name re-sends this week's best scores so the board shows it
 function rename(n) {
   store('apple-nick', n.trim().slice(0, 12));
+  resendWeek();
+}
+// this week's best scores go up again, carrying the current name and look
+function resendWeek() {
   const best = load('apple-week-best', {}), x = load('apple-extra', {}), today = todayKey(), wk = weekKey(today);
   for (const m of Object.keys(MODES)) {
     const k = wk + '|' + rankKey(m);
@@ -1877,10 +2081,19 @@ function unqueue(k, score) {
   const q = load('apple-pending', {});
   if (q[k] && (score == null || pending(q[k]).s <= score)) { delete q[k]; store('apple-pending', q); }
 }
+// A server from before the looks (no apple_weekly_scores.look, no p_look) refuses both: then the board goes on
+// without them for the rest of the session.
+let lookOff = false;
+const noLookColumn = e => /42703|PGRST202|PGRST204|look/.test(String(e && e.message));
 async function submitScore(day, mode, score, extra) {
-  const [r] = await lbFetch('rpc/apple_submit_week', {
-    p_day: day, p_mode: mode, p_player: playerId(), p_nickname: nickname(), p_score: score, p_extra: !!extra,
-  });
+  const body = { p_day: day, p_mode: mode, p_player: playerId(), p_nickname: nickname(), p_score: score, p_extra: !!extra };
+  let r;
+  try { [r] = await lbFetch('rpc/apple_submit_week', lookOff ? body : { ...body, p_look: lookStr(looks().on) }); }
+  catch (e) {
+    if (lookOff || !noLookColumn(e)) throw e;
+    lookOff = true;
+    [r] = await lbFetch('rpc/apple_submit_week', body);
+  }
   unqueue(day + '|' + mode, score); // a better game still waiting stays queued
   return r;
 }
@@ -1948,7 +2161,8 @@ function appleRain() {
   for (let k = 0; k < 28; k++) {
     const i = document.createElement('i');
     i.style.left = (Math.random() * 100 - 4) + '%';
-    if (appleArt.length) i.style.backgroundImage = appleArt[k % appleArt.length];
+    const art = fruitArt(looks().on.f);
+    if (art.length) i.style.backgroundImage = art[k % art.length];
     i.style.animationDuration = (1.5 + Math.random() * 1.3).toFixed(2) + 's';
     i.style.animationDelay = (Math.random() * 0.9).toFixed(2) + 's';
     i.style.setProperty('--r', Math.round(Math.random() * 720 - 360) + 'deg');
@@ -1964,6 +2178,7 @@ async function sendGame(g) {
   try {
     const before = await rankBefore(g);
     const r = await submitScore(g.day, g.mode, g.score, g.extra);
+    if (r.rank === 1 && r.total > 1) feat('champ');
     const next = await toNext(g, r);
     const first = !!before && before.rank === 0, up = first || (!!before && r.rank < before.rank);
     const top10 = up && r.rank <= 10 && (first || before.rank > 10);
@@ -1998,19 +2213,21 @@ async function openBoard(mode) {
   $('lb-me').textContent = '';
   await flushPending();
   try {
-    const rows = await lbFetch(`apple_weekly_scores?select=nickname,score,plays,extra&week=eq.${wk}&mode=eq.${rankKey(lbMode)}&order=score.desc,updated_at.asc&limit=100`);
+    const q = cols => `apple_weekly_scores?select=${cols}&week=eq.${wk}&mode=eq.${rankKey(lbMode)}&order=score.desc,updated_at.asc&limit=100`;
+    let rows;
+    if (lookOff) rows = await lbFetch(q('nickname,score,plays,extra'));
+    else {
+      try { rows = await lbFetch(q('nickname,score,plays,extra,look')); }
+      catch (e) { if (!noLookColumn(e)) throw e; lookOff = true; rows = await lbFetch(q('nickname,score,plays,extra')); }
+    }
     const mine = await lbFetch('rpc/apple_my_week_rank', { p_week: wk, p_mode: rankKey(lbMode), p_player: playerId() });
     if (seq !== lbSeq) return;
     const me = mine[0];
     list.textContent = '';
     if (!rows.length) list.innerHTML = `<li class="empty">${t('empty')}</li>`;
     rows.forEach((r, i) => {
-      const li = document.createElement('li');
-      if (me && me.rank === i + 1) li.className = 'me';
-      li.innerHTML = '<span class="n"></span><span class="who"></span><span class="pts"></span>';
-      li.children[0].textContent = i + 1;
-      li.children[1].textContent = r.nickname;
-      li.children[2].textContent = t('count', { n: r.score });
+      const mine = !!me && me.rank === i + 1; // my own line shows my look as it is now, sent or not
+      const li = rankRow(i + 1, r.nickname, t('count', { n: r.score }), mine ? looks().on : parseLook(r.look), mine);
       if (r.extra) li.children[2].insertAdjacentHTML('afterbegin', `<em class="ext">${t('extra')}</em>`);
       list.appendChild(li);
     });
@@ -2046,6 +2263,261 @@ $('lb-rename').addEventListener('click', () => {
   if (n == null || !n.trim()) return;
   rename(n);
   openBoard();
+});
+
+// ---------- 꾸미기 (looks) ----------
+// Every apple picked also goes into a wallet, and the wallet buys looks: the colour of the apples on the board,
+// and the player's line on the weekly ranking — a fruit in front of the name, a title under it, a border round
+// it, the line's background. None of it changes a score. Some titles also need a feat, so they mean something
+// (as in E:/Sudoku src/shop/nameTagCatalog.ts). The ranking keeps only the chosen ids (apple_weekly_scores.look,
+// like "f=green;t=farmer"); a reader draws the ids it knows and drops the rest, so an older app shows a plain line.
+// It all lives on the device.
+const LOOKS = {
+  f: [ // rgb: the colour the red felt is painted over with (recolor below)
+    { id: 'red', price: 0 },
+    { id: 'green', price: 300, rgb: [150, 205, 60] },
+    { id: 'peach', price: 500, rgb: [255, 150, 110] },
+    { id: 'plum', price: 800, rgb: [130, 50, 150] },
+    { id: 'blue', price: 1200, rgb: [70, 130, 220] },
+    { id: 'black', price: 1500, rgb: [70, 60, 70] },
+    { id: 'gold', price: 3000, rgb: [245, 190, 40] },
+  ],
+  t: [
+    { id: 'sprout', price: 100 },
+    { id: 'farmer', price: 500 },
+    { id: 'orchard', price: 1500 },
+    { id: 'dropper', price: 600, need: 'drop' },
+    { id: 'liner', price: 600, need: 'path' },
+    { id: 'regular', price: 600, need: 'days' },
+    { id: 'sweep', price: 800, need: 'sweep' },
+    { id: 'champ', price: 1000, need: 'champ' },
+  ],
+  b: [
+    { id: 'mint', price: 200 },
+    { id: 'sky', price: 200 },
+    { id: 'rose', price: 300 },
+    { id: 'gold', price: 800 },
+    { id: 'rainbow', price: 1500 },
+  ],
+  r: [
+    { id: 'orchard', price: 600 },
+    { id: 'sunset', price: 600 },
+    { id: 'night', price: 800 },
+    { id: 'golden', price: 2000 },
+  ],
+};
+// the feats some titles need: how far along the player is, and the goal
+const NEEDS = {
+  drop: { n: s => s.drop, of: 1000 },
+  path: { n: s => s.path, of: 1000 },
+  days: { n: s => s.best, of: 7 },
+  sweep: { n: s => +!!s.sweep, of: 1 },
+  champ: { n: s => +!!s.champ, of: 1 },
+};
+const lookItem = (k, id) => LOOKS[k] && LOOKS[k].find(x => x.id === id);
+function wallet() {
+  let w = load('apple-wallet', null);
+  if (!w) { // those who played before the wallet start with a little, enough for something small
+    w = { coins: load('apple-review', { games: 0 }).games > 0 ? 300 : 0, earned: 0 };
+    store('apple-wallet', w);
+  }
+  return w;
+}
+// apples picked per mode, and the feats: a cleared board, a week's first place, days played in a row
+const stats = () => ({ box: 0, drop: 0, path: 0, sweep: false, champ: false, day: '', streak: 0, best: 0, ...load('apple-stats', {}) });
+function feat(k) { const st = stats(); if (!st[k]) { st[k] = true; store('apple-stats', st); } }
+function looks() {
+  const l = load('apple-looks', {});
+  return { own: l.own || [], on: { f: 'red', t: '', b: '', r: '', ...(l.on || {}) } };
+}
+const owns = (l, k, id) => (k === 'f' && id === 'red') || l.own.includes(k + '.' + id);
+const lookStr = on => ['f', 't', 'b', 'r'].filter(k => on[k] && lookItem(k, on[k]) && !(k === 'f' && on[k] === 'red')).map(k => k + '=' + on[k]).join(';');
+function parseLook(str) {
+  const on = {};
+  for (const part of String(str || '').split(';')) {
+    const [k, id] = part.split('=');
+    if (lookItem(k, id)) on[k] = id;
+  }
+  return on;
+}
+
+// What a finished game adds: only what is new since the last count, since a game with the extra 30 seconds ends twice.
+function earnApples(reason) {
+  if (S.restored) return;
+  const add = S.score - (S.coined || 0), st = stats(), today = todayKey();
+  S.coined = S.score;
+  if (add > 0) {
+    const w = wallet();
+    w.coins += add; w.earned += add;
+    store('apple-wallet', w);
+    st[MODES[S.mode].drop ? 'drop' : MODES[S.mode].path ? 'path' : 'box'] += add;
+  }
+  if (reason === 'all') st.sweep = true;
+  if (S.score > 0 && st.day !== today) {
+    st.streak = st.day === dayBefore(today) ? st.streak + 1 : 1;
+    st.day = today;
+    st.best = Math.max(st.best, st.streak);
+  }
+  store('apple-stats', st);
+}
+
+// The fruit looks are the felt apples with the red felt painted over in another colour, made once from the art:
+// a pixel is red felt as far as its red outruns its green and blue, and its red keeps the felt's shading. The leaf,
+// stem and stitches are not red, so they stay as they are.
+function recolor(im, [tr, tg, tb]) {
+  const c = document.createElement('canvas');
+  c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const x = c.getContext('2d');
+  x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
+  for (let i = 0; i < a.length; i += 4) {
+    const r = a[i], g = a[i + 1], b = a[i + 2];
+    const m = Math.max(0, Math.min(1, (r - Math.max(g, b) - 60) / 60));
+    if (!m) continue;
+    const s = Math.min(1.25, r / 200);
+    a[i] = r + (Math.min(255, tr * s) - r) * m;
+    a[i + 1] = g + (Math.min(255, tg * s) - g) * m;
+    a[i + 2] = b + (Math.min(255, tb * s) - b) * m;
+  }
+  x.putImageData(d, 0, 0);
+  return c.toDataURL();
+}
+const skinArt = {};
+function fruitArt(id) {
+  const it = lookItem('f', id), ims = artImgs.filter(Boolean);
+  if (!it || !it.rgb || !ims.length) return appleArt;
+  if (!skinArt[id] || skinArt[id].length !== ims.length) {
+    try { skinArt[id] = ims.map(im => `url("${recolor(im, it.rgb)}")`); } catch (e) { return appleArt; } // a canvas the page may not read
+  }
+  return skinArt[id];
+}
+// the small fruit in front of a name: the felt apple in its colour, or a plain dot of it before the art loads
+function fruitIcon(id) {
+  const i = document.createElement('i'), art = fruitArt(id), it = lookItem('f', id);
+  i.className = 'fr';
+  if (art.length) i.style.backgroundImage = art[0];
+  else { i.classList.add('dot'); i.style.background = it && it.rgb ? `rgb(${it.rgb})` : 'var(--red)'; }
+  return i;
+}
+// A ranking line: rank, the name with its look, the score. Plain red apples get no fruit in front: most lines are those.
+function rankRow(n, name, pts, on, me) {
+  const li = document.createElement('li');
+  if (me) li.className = 'me';
+  li.innerHTML = '<span class="n"></span><span class="who"><span class="nm"><span></span></span></span><span class="pts"></span>';
+  li.children[0].textContent = n;
+  li.children[2].textContent = pts;
+  const who = li.children[1], nm = who.firstChild;
+  nm.firstChild.textContent = name;
+  if (on.f && on.f !== 'red' && lookItem('f', on.f)) nm.prepend(fruitIcon(on.f));
+  if (lookItem('b', on.b)) nm.classList.add('bd', 'bd-' + on.b);
+  if (lookItem('t', on.t)) {
+    const tt = document.createElement('small');
+    tt.className = 'tt';
+    tt.textContent = t('look.t.' + on.t);
+    who.appendChild(tt);
+  }
+  if (lookItem('r', on.r)) li.classList.add('rb', 'rb-' + on.r);
+  return li;
+}
+
+// The sheet. A tap on an item not owned tries it on in the preview and asks; a second tap buys it if the apples
+// are there (and its feat is done). A tap on an owned one puts it on, or, for the ranking looks, takes it off.
+let lookTab = 'f', lookAsk = null, lookSend = 0, lookFromLb = false;
+function openLooks(fromLb) {
+  setMenu(false);
+  lookFromLb = !!fromLb;
+  lookAsk = null;
+  $('looks').hidden = false;
+  drawLooks();
+  $('looks-grid').scrollTop = 0;
+}
+function swatch(k, id) {
+  const sw = document.createElement('span');
+  sw.className = 'sw';
+  if (k === 'f') sw.appendChild(fruitIcon(id));
+  else if (k === 'b') sw.innerHTML = `<span class="nm bd bd-${id}"><span>${esc(t('lk.b'))}</span></span>`;
+  else sw.innerHTML = `<span class="rbar rb-${id}"></span>`;
+  return sw;
+}
+function drawLooks() {
+  const l = looks(), w = wallet(), st = stats(), k = lookTab;
+  $('wallet').innerHTML = t('walletHave', { n: `<b>${w.coins.toLocaleString()}</b>` });
+  for (const b of document.querySelectorAll('[data-lk]')) b.setAttribute('aria-pressed', b.dataset.lk === k);
+  const on = { ...l.on };
+  if (lookAsk) on[k] = lookAsk;
+  const pv = $('looks-preview');
+  pv.textContent = '';
+  pv.appendChild(rankRow('', nickname(), '', on, true));
+  const grid = $('looks-grid');
+  grid.textContent = '';
+  for (const it of LOOKS[k]) {
+    const own = owns(l, k, it.id), using = l.on[k] === it.id;
+    const need = !own && it.need ? NEEDS[it.need] : null, done = need ? need.n(st) : 0, locked = !!need && done < need.of;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'look' + (using ? ' on' : '') + (lookAsk === it.id ? ' ask' : '') + (locked ? ' locked' : '');
+    b.dataset.id = it.id;
+    if (k !== 't') b.appendChild(swatch(k, it.id)); // a title is its own words
+    const ln = document.createElement('span');
+    ln.className = 'ln';
+    ln.textContent = t(`look.${k}.${it.id}`);
+    b.appendChild(ln);
+    const s = document.createElement('span');
+    s.className = 'st';
+    if (using) s.textContent = t(k === 'f' ? 'inUse' : 'inUseOff');
+    else if (own) s.textContent = t('use');
+    else if (locked) s.innerHTML = t('need.' + it.need, { n: Math.min(done, need.of).toLocaleString() });
+    else if (w.coins < it.price) { s.className += ' price far'; s.textContent = t('price', { n: it.price.toLocaleString() }); } // out of reach: dimmed
+    else if (lookAsk === it.id) { s.className += ' price'; s.textContent = t('buyFor', { n: it.price.toLocaleString() }); }
+    else { s.className += ' price'; s.textContent = t('price', { n: it.price.toLocaleString() }); }
+    b.appendChild(s);
+    grid.appendChild(b);
+  }
+}
+function saveLooks(l, fruit) {
+  store('apple-looks', l);
+  if (fruit) paintApples();
+  // the ranking catches up with this week's scores; a few taps in a row send once
+  clearTimeout(lookSend);
+  if (lbOn()) lookSend = setTimeout(() => { resendWeek(); flushPending(); }, 1500);
+}
+$('looks-grid').addEventListener('click', e => {
+  const b = e.target.closest('.look');
+  if (!b) return;
+  const k = lookTab, id = b.dataset.id, it = lookItem(k, id), l = looks(), w = wallet();
+  const need = it.need ? NEEDS[it.need] : null, locked = !owns(l, k, id) && !!need && need.n(stats()) < need.of;
+  if (owns(l, k, id)) {
+    l.on[k] = l.on[k] === id && k !== 'f' ? '' : id;
+    lookAsk = null;
+    saveLooks(l, k === 'f');
+  } else if (lookAsk !== id || locked || w.coins < it.price) {
+    lookAsk = id; // tried on in the preview
+  } else {
+    w.coins -= it.price;
+    store('apple-wallet', w);
+    l.own.push(k + '.' + id);
+    l.on[k] = id;
+    lookAsk = null;
+    saveLooks(l, k === 'f');
+    unlockAudio();
+    play('harvest-big', 0.6);
+    track('look_buy', { kind: k, item: id, price: it.price });
+  }
+  drawLooks();
+});
+for (const b of document.querySelectorAll('[data-lk]')) b.addEventListener('click', () => {
+  lookTab = b.dataset.lk;
+  lookAsk = null;
+  drawLooks();
+  $('looks-grid').scrollTop = 0;
+});
+$('looks-btn').addEventListener('click', () => openLooks(false));
+$('lb-looks').addEventListener('click', () => { $('lb').hidden = true; openLooks(true); });
+$('over-looks').addEventListener('click', () => openLooks(false));
+$('looks-close').addEventListener('click', () => { // back to the ranking it was opened from, with the new look on
+  $('looks').hidden = true;
+  if (lookFromLb) openBoard();
+  if (S && S.over) $('over-wallet').textContent = t('count', { n: wallet().coins.toLocaleString() }); // the receipt under it
 });
 
 // ---------- sound ----------
@@ -2088,6 +2560,7 @@ window.AppleGame = {
   // back button: close an open sheet and say so; false lets the app ask whether to quit
   back() {
     if (!menu.hidden) { setMenu(false); return true; }
+    if (!$('looks').hidden) { $('looks-close').click(); return true; }
     if (!$('lb').hidden) { $('lb').hidden = true; return true; }
     return false;
   },
@@ -2103,6 +2576,7 @@ function start(data) {
   prefs = { ...prefs, ...load('apple-prefs', {}), ...(data && data.prefs) };
   delete prefs.daily;
   if (!MODES[prefs.mode]) prefs.mode = MODE; // 'classic' (17×10) and other retired modes
+  wallet(); // made before the first game ends, so the head start goes only to those who played before the wallet
   if (data && data.S) {
     S = { ...data.S, restored: data.S.over }; // resumes paused; the clock restarts on the next drag
     render();
