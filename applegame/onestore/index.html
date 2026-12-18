@@ -1632,27 +1632,26 @@ function track(name, params) {
 }
 
 // ---------- store review ----------
-// Ask for a rating at a happy moment: a game that beats the player's own best, after at least 3 finished
-// games, and not again for 30 days. Toss (requestReview) and the Android app (Play in-app review) decide
+// Ask for a rating right after the first finished game, and again at most every 10 days. Toss (requestReview) and the Android app (Play in-app review) decide
 // for themselves whether the sheet really shows; the web has neither, so nothing happens there.
-const REVIEW_AFTER = 3, REVIEW_GAP = 30 * 864e5;
+const REVIEW_AFTER = 1, REVIEW_GAP = 10 * 864e5;
 function reviewer() {
   if (window.Toss?.review) return () => window.Toss.review();
   const cap = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.InAppReview;
   return cap ? () => cap.requestReview() : null;
 }
-function askReview(newBest) {
+function askReview() {
   const r = load('apple-review', { games: 0, at: 0 });
   r.games++;
   const ask = reviewer();
-  const due = ask && newBest && r.games >= REVIEW_AFTER && Date.now() - r.at > REVIEW_GAP;
+  const due = ask && r.games >= REVIEW_AFTER && Date.now() - r.at > REVIEW_GAP;
   if (due) r.at = Date.now();
   store('apple-review', r);
   if (!due) return;
   // after the receipt has settled, and not while the player is typing a new nickname
   setTimeout(() => {
     if (!S.over || !$('nick-form').hidden) return;
-    // not over a Toss points payment either: try again at the next new best
+    // not over a Toss points payment either: try again at the next game
     if (promoBusy || attendBusy || paidGame === S) { r.at = 0; store('apple-review', r); return; }
     Promise.resolve().then(ask).catch(() => {});
   }, 1500);
@@ -1863,7 +1862,7 @@ function end(reason) {
   store(bestKey(S.mode), best);
   const first = !S.ended; // the end after the extra 30 seconds is the same game's second
   S.ended = true;
-  if (!S.restored && first) askReview(before > 0 && S.score > before);
+  if (!S.restored && first) askReview();
   $('over-title').textContent = t({ time: 'over.time', stuck: MODES[S.mode].path ? 'over.stuckPath' : 'over.stuckBox', all: 'over.all' }[reason]);
   $('over-score').innerHTML = t('count', { n: S.score }) + (S.extra ? `<small>${t('extra')}</small>` : '');
   // every finished game goes to the board, which keeps each player's best of the day; after the extra
