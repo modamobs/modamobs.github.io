@@ -569,6 +569,14 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
 }
 .dbl:active { transform: translateY(2px); box-shadow: none; }
 .dbl:disabled { opacity: .6; transform: none; }
+/* 새 버전 다시 시작 (checkUpdate below): a pill at the top, over everything, only between games */
+.upd {
+  position: fixed; z-index: 60; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-50%);
+  border: 0; border-radius: 999px; padding: 9px 16px 10px; cursor: pointer; white-space: nowrap;
+  background: var(--fuzz), var(--red); color: #fff; font-family: var(--display); font-size: .9rem;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .25), 0 6px 16px rgba(0, 0, 0, .25);
+}
+.upd:active { transform: translate(-50%, 2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
 
 @media (max-width: 380px) {
   .bar { gap: 5px; }
@@ -700,6 +708,7 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
         </div>
       </div>
     </div>
+    <button class="upd" id="upd" type="button" hidden data-t="upd">새 버전을 받았어요 · 다시 시작</button>
     <div class="overlay" id="looks" hidden>
       <div class="sheet lb-sheet" role="dialog" aria-labelledby="looks-title">
         <div class="receipt">
@@ -1039,6 +1048,7 @@ const T = {
   looks: ['꾸미기', 'Customize', 'きせかえ', '装扮', '裝扮'],
   wallet: ['사과 지갑', 'Apple wallet', 'りんごのおさいふ', '苹果钱包', '蘋果錢包'],
   walletHave: ['내 사과 {n}개', 'My apples: {n}', 'わたしのりんご {n}個', '我的苹果 {n}个', '我的蘋果 {n}個'],
+  upd: ['새 버전을 받았어요 · 다시 시작', 'New version ready · Restart', '新しいバージョンの準備完了・再起動', '新版本已下载 · 重新启动', '新版本已下載 · 重新啟動'],
   dbl: ['광고 보고 사과 +{n} 더 받기', 'Watch an ad for +{n} apples', '広告を見てりんご+{n}', '看广告再得{n}个苹果', '看廣告再得{n}個蘋果'],
   walletHow: ['한 판에 딴 사과만큼 지갑에 모여요', 'Every apple you pick in a game goes into your wallet', '1ゲームでとったりんごがそのままたまります',
     '每局摘到多少苹果，钱包就存多少', '每局摘到多少蘋果，錢包就存多少'],
@@ -1368,6 +1378,7 @@ function hud() {
 function startClock() {
   if (S.started || S.over) return;
   S.started = true;
+  $('upd').hidden = true; // never a restart in the middle of a game
   track('game_start', { mode: S.mode });
   lastTick = performance.now();
   raf = requestAnimationFrame(tick);
@@ -1857,6 +1868,7 @@ markNew();
 function end(reason) {
   stopClock();
   S.over = true;
+  setTimeout(nextUpdateStep, 2500); // after the receipt has settled
   const before = load(bestKey(S.mode), 0);
   const best = Math.max(before, S.score);
   store(bestKey(S.mode), best);
@@ -2568,6 +2580,46 @@ window.AppleGame = {
   },
   setSilent(on) { silent = !!on; },
 };
+
+// ---------- app update (Android) ----------
+// Google Play in-app update, the flexible kind. When the store has a newer version, Play's own sheet asks; if the
+// player says yes it downloads while they play, and a pill at the top offers the restart, only between games. The
+// question comes only between games too: at launch, or after a game ends. A version the player turned down is asked
+// again after 3 days. Toss and the web load the newest build every time, so this is the Android app only, and
+// only an app installed from Play gets an answer (a side-loaded build throws, and nothing happens).
+const AppUpdate = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.AppUpdate;
+const UPD_GAP = 3 * 864e5;
+let updAsked = false, updReady = false, updHooked = false;
+const betweenGames = () => !S || !S.started || S.over;
+function nextUpdateStep() {
+  if (!AppUpdate || !betweenGames()) return;
+  if (updReady) { $('upd').hidden = false; return; }
+  if (!updAsked) { updAsked = true; checkUpdate(); }
+}
+async function checkUpdate() {
+  try {
+    if (!updHooked) {
+      updHooked = true;
+      AppUpdate.addListener('onFlexibleUpdateStateChange', st => {
+        if (st.installStatus === 11) { updReady = true; nextUpdateStep(); } // DOWNLOADED
+      });
+    }
+    const info = await AppUpdate.getAppUpdateInfo();
+    if (info.installStatus === 11) { updReady = true; nextUpdateStep(); return; } // downloaded last time
+    if (info.updateAvailability !== 2 || !info.flexibleUpdateAllowed || !betweenGames()) return; // 2: UPDATE_AVAILABLE
+    const seen = load('apple-upd', { v: '', at: 0 });
+    if (seen.v === String(info.availableVersionCode) && Date.now() - seen.at < UPD_GAP) return;
+    store('apple-upd', { v: String(info.availableVersionCode), at: Date.now() });
+    track('app_update_offer', { to: info.availableVersionCode });
+    await AppUpdate.startFlexibleUpdate();
+  } catch (e) { /* not from Play, offline, Play busy: try at the next launch */ }
+}
+$('upd').addEventListener('click', () => {
+  $('upd').disabled = true;
+  track('app_update_restart', {});
+  Promise.resolve(AppUpdate && AppUpdate.completeFlexibleUpdate()).catch(() => { $('upd').disabled = false; });
+});
+if (AppUpdate) setTimeout(nextUpdateStep, 3000);
 
 // ---------- boot ----------
 addEventListener('resize', layout);
