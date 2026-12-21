@@ -604,6 +604,34 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
 .receipt dd small.add { margin-left: 5px; font-size: .78rem; color: var(--red); }
 /* 광고 보고 사과 2배 (doubleApples below): a small felt pill under the wallet */
 /* best and wallet share a line, so the result sheet fits one phone screen with the banner under it */
+/* 출석부: a stamp on the receipt (top left, across from the 시간 종료 mark) that opens the 7-day card */
+.receipt .stampchip {
+  position: absolute; left: 12px; top: 10px; z-index: 1; width: 54px; height: 54px; padding: 0; cursor: pointer;
+  display: grid; place-content: center; border-radius: 50%; border: 2px dashed var(--red);
+  background: var(--fuzz), var(--card); color: var(--red); transform: rotate(-10deg);
+  font-family: var(--display); font-size: .74rem; line-height: 1.1; text-align: center;
+}
+.receipt .stampchip small { display: block; font-size: .78rem; }
+.receipt .stampchip.new { animation: stamp-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes stamp-in { from { transform: scale(2.2) rotate(-30deg); opacity: 0; } }
+.stamp-sub { margin: 4px 0 0; text-align: center; font-size: .9rem; color: var(--ink); }
+.stamp-sub b { font-family: var(--display); color: var(--red); font-weight: 400; }
+.stamp-grid { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.stamp-grid li {
+  border: 1.5px dashed var(--card-edge); border-radius: 10px; padding: 5px 2px 4px; text-align: center;
+  font-size: .72rem; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.stamp-grid li:last-child { grid-column: span 2; }
+.stamp-grid .dot {
+  width: 30px; height: 30px; border-radius: 50%; border: 2px dotted var(--card-edge);
+  display: grid; place-items: center; font-size: 1rem; line-height: 1;
+}
+.stamp-grid .add { font-family: var(--display); color: var(--ink); font-size: .82rem; }
+.stamp-grid .done .dot { border: 2px solid var(--red); background: var(--fuzz), var(--card); transform: rotate(-8deg); }
+.stamp-grid .today { border-style: solid; border-color: var(--red); color: var(--red); }
+.stamp-grid .big .dot { width: 38px; height: 38px; font-size: 1.25rem; }
+.stamp-grid .big .add { color: var(--red); }
+.stamp-grid .fresh .dot { animation: stamp-in .55s .25s cubic-bezier(.3, 1.6, .5, 1) both; }
 .receipt dl.duo { grid-template-columns: auto 1fr auto auto; gap: 6px 6px; }
 .receipt dl.duo dd:first-of-type { text-align: left; }
 .receipt dd.dbl-row { grid-column: 1 / -1; margin-top: -2px; }
@@ -682,6 +710,7 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
       <button class="chip" id="restart" data-t="newGame">새 판</button>
       <button class="chip" id="rank" hidden data-t="weekly">주간 순위</button>
       <button class="chip" id="looks-btn" data-t="looks">꾸미기</button>
+      <button class="chip" id="stamp-btn" data-t="stampBook">출석부</button>
       <select class="chip lang" id="lang" aria-label="Language" hidden></select>
     </div>
   </header>
@@ -693,6 +722,7 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
         <div class="receipt">
           <h2 class="shop" data-t="shop">사과상회</h2>
           <div class="mark" id="over-title">시간 종료</div>
+          <button class="stampchip" id="over-stamp" type="button" hidden></button>
           <hr>
           <dl class="total">
             <dt data-t="picked">딴 사과</dt><dd id="over-score">0개</dd>
@@ -755,6 +785,19 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
       </div>
     </div>
     <button class="upd" id="upd" type="button" hidden data-t="upd">새 버전을 받았어요 · 다시 시작</button>
+    <div class="overlay" id="stamp" hidden>
+      <div class="sheet" role="dialog" aria-labelledby="stamp-title">
+        <div class="receipt">
+          <h2 class="shop" id="stamp-title" data-t="stampBook">출석부</h2>
+          <p class="stamp-sub" id="stamp-sub"></p>
+          <hr>
+          <ol class="stamp-grid" id="stamp-grid"></ol>
+          <p class="wallet-how" data-t="stampHow">매일 처음 들어오면 도장과 사과를 받아요. 하루 빠지면 1일째부터 다시 시작해요.</p>
+          <p class="wallet-how" id="stamp-toss" hidden data-t="stampToss">토스에서는 토스 포인트도 매일 1원, 3일 연속마다 1원 더 받아요.</p>
+        </div>
+        <button class="btn" id="stamp-close" data-t="close">닫기</button>
+      </div>
+    </div>
     <div class="overlay" id="looks" hidden>
       <div class="sheet lb-sheet" role="dialog" aria-labelledby="looks-title">
         <div class="receipt">
@@ -1050,6 +1093,17 @@ const T = {
   'over.stuckPath': ['더 이을 사과가 없어요', 'No more chains', 'もうつなげない', '没有能连的了', '沒有能連的了'],
   'over.all': ['완판!', 'Sold out!', '完売！', '全部摘完！', '全部摘完！'],
   picked: ['딴 사과', 'Apples picked', 'とったりんご', '摘到的苹果', '摘到的蘋果'],
+  stampBook: ['출석부', 'Attendance', '出席カード', '签到', '簽到'],
+  stampHow: ['매일 처음 들어오면 도장과 사과를 받아요. 하루 빠지면 1일째부터 다시 시작해요.', 'Come back each day for a stamp and apples. Miss a day and it starts again from day 1.',
+    '毎日最初に開くとスタンプとりんごがもらえます。1日休むと1日目からやり直しです。', '每天首次进入可获得印章和苹果。中断一天就从第1天重新开始。', '每天首次進入可獲得印章和蘋果。中斷一天就從第1天重新開始。'],
+  stampToss: ['토스에서는 토스 포인트도 매일 1원, 3일 연속마다 1원 더 받아요.', 'In Toss you also get 1 Toss point a day, and 1 more every third day in a row.',
+    'Tossでは毎日1ポイント、3日連続ごとにさらに1ポイントもらえます。', '在Toss中每天还能得1积分，每连续3天再多1积分。', '在Toss中每天還能得1點，每連續3天再多1點。'],
+  stampDay: ['{n}일', 'Day {n}', '{n}日目', '第{n}天', '第{n}天'],
+  stampToday: ['오늘', 'Today', '今日', '今天', '今天'],
+  stampGot: ['출석 <b>{n}일째</b> · 사과 +{add} 받았어요', 'Day <b>{n}</b> · +{add} apples', '出席<b>{n}日目</b>・りんご+{add}', '签到<b>第{n}天</b> · 苹果+{add}', '簽到<b>第{n}天</b> · 蘋果+{add}'],
+  stampRun: ['<b>{n}일</b> 연속 출석 중', '<b>{n} days</b> in a row', '<b>{n}日</b>連続出席中', '已连续签到<b>{n}天</b>', '已連續簽到<b>{n}天</b>'],
+  stampNone: ['매일 들어오면 도장이 찍혀요', 'Come back each day for a stamp', '毎日開くとスタンプ', '每天进入即可盖章', '每天進入即可蓋章'],
+  stampChip: ['출석<br>{n}일', 'Day<br>{n}', '出席<br>{n}日', '签到<br>{n}天', '簽到<br>{n}天'],
   bestShort: ['최고', 'Best', 'ベスト', '最高', '最高'],
   walletShort: ['지갑', 'Wallet', 'おさいふ', '钱包', '錢包'],
   shareShort: ['공유', 'Share', '共有', '分享', '分享'],
@@ -1827,7 +1881,7 @@ async function doubleApples() {
   d.n++; store('apple-dbl', d);
   w.coins += n; w.earned += n; store('apple-wallet', w);
   $('dbl-row').hidden = true;
-  $('over-wallet').innerHTML = t('count', { n: w.coins.toLocaleString() }) + `<small class="add">+${n * 2}</small>`;
+  $('over-wallet').innerHTML = t('count', { n: w.coins.toLocaleString() }) + `<small class="add">+${n * 2 + (g.stamped || 0)}</small>`;
   play('harvest-big', 0.6);
   track('apples_doubled', { mode: g.mode, apples: n });
 }
@@ -1986,7 +2040,8 @@ function end(reason) {
   play('bell', 0.8);
   $('over-best').textContent = t('count', { n: best });
   earnApples(reason);
-  $('over-wallet').innerHTML = t('count', { n: wallet().coins.toLocaleString() }) + (!S.restored && S.score > 0 ? `<small class="add">+${S.score + (S.dblN || 0)}</small>` : '');
+  $('over-wallet').innerHTML = t('count', { n: wallet().coins.toLocaleString() }) + (!S.restored && S.score > 0 ? `<small class="add">+${S.score + (S.dblN || 0) + (S.stamped || 0)}</small>` : '');
+  showOverStamp();
   offerDouble();
   $('more-yes').hidden = !canExtend(reason);
   $('more-yes').disabled = false;
@@ -2068,7 +2123,7 @@ document.addEventListener('pointerdown', e => {
   setMenu(false);
   e.stopPropagation();
 }, true);
-menu.addEventListener('click', e => { if (e.target.closest('#restart, #rank, #looks-btn')) setMenu(false); });
+menu.addEventListener('click', e => { if (e.target.closest('#restart, #rank, #looks-btn, #stamp-btn')) setMenu(false); });
 // each mode keeps its own best and its own weekly ranking; switching starts a fresh board
 for (const b of document.querySelectorAll('[data-mode]')) {
   b.addEventListener('click', () => {
@@ -2496,6 +2551,68 @@ function earnApples(reason) {
     st.best = Math.max(st.best, st.streak);
   }
   store('apple-stats', st);
+  if (S.score > 0) S.stamped = stampToday(); // the app was left open past midnight: the game stamps the new day
+}
+
+// ---------- 출석부 (attendance card) ----------
+// A 7-day card. The day's first launch stamps the next box, pays its apples into the wallet (day 7 the most) and
+// shows the card; an app left open past midnight stamps the new day with its next finished game instead. After day 7
+// a new card starts; a missed day starts the run, and the card, again. apple-stamp keeps the day last stamped and the
+// run of days. The first stamp carries over the days played in a row (stats().streak) from before the card.
+// Inside Toss the Toss-point attendance (attendGame, on the day's first finished game) runs beside it on its own count.
+const STAMP = [10, 10, 20, 10, 10, 20, 50];
+const stampPos = run => (run - 1) % 7 + 1; // the box on the card that a run of this many days reaches
+// stamps today if it isn't yet; returns the apples it paid (0 when today was already stamped)
+function stampToday() {
+  const today = todayKey(), p = load('apple-stamp', { day: '', pos: 0, add: 0 });
+  if (p.day === today) return 0;
+  let prev;
+  if (p.run != null) prev = p.day === dayBefore(today) ? p.run : 0;
+  else { const st = stats(); prev = st.day === dayBefore(today) ? st.streak : st.day === today ? st.streak - 1 : 0; }
+  const run = prev + 1, pos = stampPos(run), add = STAMP[pos - 1], w = wallet();
+  w.coins += add; w.earned += add;
+  store('apple-wallet', w);
+  store('apple-stamp', { day: today, pos, add, run });
+  track('attendance_stamp', { day: pos, apples: add });
+  return add;
+}
+// how far the card is: boxes stamped, whether today is one of them, and the run of days
+function stampCard() {
+  const p = load('apple-stamp', { day: '', pos: 0 }), today = todayKey(), run = p.run || p.pos;
+  if (p.day === today) return { done: p.pos, today: true, run };
+  if (p.day && p.day === dayBefore(today)) return { done: p.pos === 7 ? 0 : p.pos, today: false, run };
+  return { done: 0, today: false, run: 0 };
+}
+function drawStamp(got) {
+  const c = stampCard();
+  $('stamp-sub').innerHTML = got ? t('stampGot', { n: c.run, add: got }) : c.run ? t('stampRun', { n: c.run }) : t('stampNone');
+  $('stamp-grid').innerHTML = STAMP.map((add, i) => {
+    const n = i + 1, done = n <= c.done, today = !c.today && n === c.done + 1, fresh = got && c.today && n === c.done;
+    return `<li class="${done ? 'done' : ''}${today ? ' today' : ''}${fresh ? ' fresh' : ''}${n === 7 ? ' big' : ''}">` +
+      `<span>${today ? t('stampToday') : t('stampDay', { n })}</span><span class="dot">${done ? '🍎' : ''}</span>` +
+      `<span class="add">+${add}</span></li>`;
+  }).join('');
+  $('stamp-toss').hidden = !attendOn();
+}
+function openStamp(got) {
+  setMenu(false);
+  drawStamp(typeof got === 'number' ? got : 0);
+  $('stamp').hidden = false;
+  if (typeof got === 'number' && got) play('harvest-big', 0.6);
+}
+// the day's first launch: stamp it and show the card (not on the very first launch, which belongs to the first game)
+function stampAtLaunch() {
+  const got = stampToday();
+  if (got && load('apple-review', { games: 0 }).games > 0) setTimeout(() => openStamp(got), 400);
+}
+// the stamp on the receipt: the day's box, with the apples it paid on the game that stamped it
+function showOverStamp() {
+  const el = $('over-stamp'), c = stampCard();
+  el.hidden = !c.today;
+  if (!c.today) return;
+  el.innerHTML = t('stampChip', { n: c.done }) + (S.stamped ? `<small>+${S.stamped}</small>` : '');
+  el.classList.toggle('new', !!S.stamped);
+  el.setAttribute('aria-label', t('stampBook'));
 }
 
 // The fruit looks are the felt apples with the red felt painted over in another colour, made once from the art:
@@ -2772,6 +2889,9 @@ for (const b of document.querySelectorAll('[data-lk]')) b.addEventListener('clic
   $('looks-grid').scrollTop = 0;
 });
 $('looks-btn').addEventListener('click', () => openLooks(false));
+$('stamp-btn').addEventListener('click', () => openStamp());
+$('over-stamp').addEventListener('click', () => openStamp());
+$('stamp-close').addEventListener('click', () => { $('stamp').hidden = true; });
 $('lb-looks').addEventListener('click', () => { $('lb').hidden = true; openLooks(true); });
 $('over-looks').addEventListener('click', () => openLooks(false));
 $('looks-close').addEventListener('click', () => { // back to the ranking it was opened from, with the new look on
@@ -2821,6 +2941,7 @@ window.AppleGame = {
   back() {
     if (!menu.hidden) { setMenu(false); return true; }
     if (!$('looks').hidden) { $('looks-close').click(); return true; }
+    if (!$('stamp').hidden) { $('stamp').hidden = true; return true; }
     if (!$('lb').hidden) { $('lb').hidden = true; return true; }
     return false;
   },
@@ -2878,6 +2999,7 @@ function start(data) {
   if (!MODES[prefs.mode]) prefs.mode = MODE; // 'classic' (17×10) and other retired modes
   wallet(); // made before the first game ends, so the head start goes only to those who played before the wallet
   grantUpFruits(); // a level reached on an app from before the upgrade fruits
+  stampAtLaunch();
   if (data && data.S) {
     S = { ...data.S, restored: data.S.over }; // resumes paused; the clock restarts on the next drag
     render();
