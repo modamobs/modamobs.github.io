@@ -247,10 +247,16 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
   content: ""; position: absolute; top: -9%; left: 54%;
   width: 26%; height: 13%; background: var(--leaf); border-radius: 0 100% 0 100%; transform: rotate(-20deg);
 }
+/* 강화 (UPG below): the apples shine more the higher the player's apple is upgraded, set on #crate as data-up */
+:root { --up: saturate(1); }
+[data-up="1"] { --up: saturate(1.15) brightness(1.05); }
+[data-up="2"] { --up: saturate(1.2) brightness(1.06) drop-shadow(0 0 calc(var(--cell, 40px) * .04) rgba(255, 255, 255, .95)); }
+[data-up="3"] { --up: saturate(1.25) brightness(1.07) drop-shadow(0 0 calc(var(--cell, 40px) * .07) rgba(255, 210, 80, .9)); }
+[data-up="4"] { --up: saturate(1.3) brightness(1.08) drop-shadow(0 0 calc(var(--cell, 40px) * .05) rgba(255, 255, 255, .95)) drop-shadow(0 0 calc(var(--cell, 40px) * .11) rgba(255, 185, 30, .95)); }
 :root.art .a i {
   background: var(--img) center / contain no-repeat;
   border-radius: 0; box-shadow: none;
-  filter: drop-shadow(0 calc(var(--cell) * .05) calc(var(--cell) * .04) var(--shade));
+  filter: var(--up) drop-shadow(0 calc(var(--cell) * .05) calc(var(--cell) * .04) var(--shade));
 }
 :root.art .a i::before, :root.art .a i::after { display: none; }
 
@@ -271,7 +277,7 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
   content: ""; position: absolute; inset: 8%; border-radius: 50%;
   border: max(1px, calc(var(--cell) * .022)) dashed rgba(58, 42, 34, .35);
 }
-.a.on i { transform: rotate(var(--rot, 0deg)) translateY(-7%) scale(1.1); filter: brightness(1.06) drop-shadow(0 calc(var(--cell) * .12) calc(var(--cell) * .08) var(--shade)); }
+.a.on i { transform: rotate(var(--rot, 0deg)) translateY(-7%) scale(1.1); filter: var(--up) brightness(1.06) drop-shadow(0 calc(var(--cell) * .12) calc(var(--cell) * .08) var(--shade)); }
 .a.on b { background: var(--pick); }
 .a.gone i { animation: lift .5s cubic-bezier(.3, .1, .6, 1) forwards; }
 .a.gone.done { visibility: hidden; }
@@ -439,19 +445,21 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
 .copied { font-size: 0.8rem; color: var(--thread); text-align: center; white-space: pre-line; background: rgba(46, 34, 26, 0.62); border-radius: 12px; padding: 6px 10px; }
 .copied:empty { display: none; }
 
-.lb-result { font-size: 0.92rem; color: var(--thread); text-align: center; background: rgba(46, 34, 26, 0.62); border-radius: 12px; padding: 8px 10px; word-break: keep-all; }
+/* this week's place, one button that opens the ranking (the nickname is changed there) */
+.lb-result { font-family: var(--body); font-size: 0.92rem; line-height: 1.15; text-align: center; padding: 6px 4px; word-break: keep-all; }
+.lb-result small { display: block; margin-top: 1px; font-size: .72rem; color: var(--muted); }
 #lb-title small { display: block; margin-top: 2px; font-family: var(--body); font-size: .8rem; color: var(--muted); }
 .lb-result .muted { display: block; font-size: 0.78rem; opacity: .8; margin-top: 2px; }
 /* the rank went up (sendGame below): a felt badge, the old place struck out, the new one counting down to it */
 .lb-result .up {
-  display: inline-block; margin-right: 6px; padding: 1px 8px 2px; border-radius: 10px; vertical-align: 1px;
+  display: inline-block; margin-right: 0; padding: 0 6px 1px; border-radius: 10px; vertical-align: 1px;
   background: var(--pick); color: var(--ink); font-family: var(--display); font-size: .8rem;
   box-shadow: 0 2px 0 rgba(0, 0, 0, .25); animation: up-pop .55s cubic-bezier(.3, 1.6, .5, 1) both;
 }
 .lb-result .from { opacity: .6; text-decoration: line-through; }
-.lb-result .rk { font-family: var(--display); font-size: 1.2rem; color: var(--pick); }
-.lb-result.big .rk { font-size: 1.6rem; }
-.lb-result .next { display: block; margin-top: 3px; font-size: .8rem; color: var(--pick); }
+.lb-result .rk { font-family: var(--display); font-size: 1.2rem; color: var(--red); }
+.lb-result.big .rk { font-size: 1.35rem; }
+.lb-result .next { display: block; margin-top: 2px; font-size: .8rem; color: var(--red); }
 @keyframes up-pop { from { transform: scale(.2) rotate(-12deg); opacity: 0; } }
 /* first place: felt apples rain over the result */
 .rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
@@ -533,8 +541,8 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
 .wallet b { color: var(--red); font-weight: 400; }
 .lb-list.looks-preview { height: auto; min-height: 0; overflow: visible; margin-top: 8px; }
 .looks-preview li { border-bottom: 0; }
-.modes.looks-tabs { grid-template-columns: repeat(4, 1fr); margin-top: 8px; }
-.looks-tabs .chip { padding-left: 2px; padding-right: 2px; font-size: .85rem; }
+.modes.looks-tabs { grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 8px; }
+.looks-tabs .chip { padding-left: 1px; padding-right: 1px; font-size: .8rem; }
 .looks-grid {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: start;
   height: min(34vh, 320px); min-height: 7em; overflow: auto; padding: 3px; touch-action: pan-y; overscroll-behavior: none;
@@ -558,9 +566,47 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
 .look .st.price { font-family: var(--display); font-size: .82rem; color: var(--red); }
 .look .st.far { color: var(--muted); }
 .look.on .st { color: var(--red); }
+/* the level next to a name on the ranking */
+.lv {
+  flex: none; padding: 1px 5px 2px; border-radius: 7px; font: .72rem/1.1 var(--display); font-weight: 400;
+  background: rgba(120, 90, 60, .14); color: var(--muted);
+}
+.lv.t1, .lv.t2 { background: var(--red); color: #fff; }
+.lv.t3 { background: #7d3cc2; color: #fff; }
+.lv.t4 { background: linear-gradient(135deg, #ffe27a, #f0a81e); color: #5a3400; box-shadow: 0 0 6px rgba(255, 190, 40, .8); }
+.nm .fr[data-up] { filter: var(--up); --cell: 14px; }
+/* the upgrade panel: the whole grid */
+.up { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0 2px; }
+.up-apple { width: 84px; height: 84px; display: grid; place-items: center; --cell: 70px; }
+.up-apple .fr { width: 72px; height: 72px; filter: var(--up); transition: transform .2s; }
+.up-apple.shake .fr { animation: upshake .12s linear infinite; }
+.up-apple.win .fr { animation: upwin .6s ease-out; }
+.up-apple.lose .fr { animation: uplose .45s ease-out; }
+@keyframes upshake { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes upwin { 0% { transform: scale(1); } 40% { transform: scale(1.35); filter: var(--up) brightness(1.5); } 100% { transform: scale(1); } }
+@keyframes uplose { 0% { transform: translateY(0); } 40% { transform: translateY(5px) scale(.92); filter: var(--up) grayscale(.6); } 100% { transform: none; } }
+.up-lv { margin: 0; font: 1.6rem/1 var(--display); color: var(--red); }
+.up-next { margin: 0; font-size: .82rem; text-align: center; word-break: keep-all; }
+.up-next small { display: block; color: var(--muted); font-size: .7rem; }
+.up .btn { width: 100%; }
+.up-msg { margin: 0; min-height: 1.2em; font-family: var(--display); font-size: .9rem; text-align: center; }
+.up-msg.win { color: var(--red); }
+.up-msg.lose { color: var(--muted); }
+.up-table { width: 100%; border-collapse: collapse; font-size: .72rem; text-align: center; }
+.up-table th { font-weight: 400; color: var(--muted); padding: 2px; }
+.up-table td { padding: 2px; border-top: 1px dotted var(--card-edge); }
+.up-table tr.cur td { color: var(--red); font-family: var(--display); }
+.up-table tr.done td { opacity: .45; }
+.up-note { margin: 2px 0 0; font-size: .7rem; color: var(--muted); text-align: center; word-break: keep-all; }
+/* the Toss image banner at the foot of the result sheet (window.tossBanner); takes no room until an ad is drawn */
+.ad-slot { width: 100%; }
+.ad-slot.on { margin-top: 14px; padding-top: 12px; border-top: 2px dotted var(--card-edge); }
 .wallet-how { margin: 2px 0 0; text-align: center; font-size: .74rem; color: var(--muted); word-break: keep-all; }
 .receipt dd small.add { margin-left: 5px; font-size: .78rem; color: var(--red); }
 /* 광고 보고 사과 2배 (doubleApples below): a small felt pill under the wallet */
+/* best and wallet share a line, so the result sheet fits one phone screen with the banner under it */
+.receipt dl.duo { grid-template-columns: auto 1fr auto auto; gap: 6px 6px; }
+.receipt dl.duo dd:first-of-type { text-align: left; }
 .receipt dd.dbl-row { grid-column: 1 / -1; margin-top: -2px; }
 .dbl {
   border: 0; border-radius: 10px; padding: 5px 10px 6px; cursor: pointer;
@@ -653,9 +699,9 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
             <dt data-t="picked">딴 사과</dt><dd id="over-score">0개</dd>
           </dl>
           <hr>
-          <dl>
-            <dt data-t="myBest">내 최고 기록</dt><dd id="over-best">0개</dd>
-            <dt data-t="wallet">사과 지갑</dt><dd id="over-wallet">0개</dd>
+          <dl class="duo">
+            <dt data-t="bestShort">최고</dt><dd id="over-best">0개</dd>
+            <dt data-t="walletShort">지갑</dt><dd id="over-wallet">0개</dd>
             <dd class="dbl-row" id="dbl-row" hidden><button class="dbl" id="dbl" type="button"></button></dd>
           </dl>
         </div>
@@ -672,16 +718,17 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
           <button class="btn" id="again-same" data-t="sameBoard">같은 판 다시</button>
           <button class="btn primary" id="again-new" data-t="newGame">새 판</button>
         </div>
-        <div class="lb-result" id="lb-result" hidden></div>
         <form class="nick-row" id="nick-form" hidden>
           <input id="nick" maxlength="12" placeholder="닉네임" autocomplete="nickname" enterkeyhint="done" aria-label="닉네임" data-tp="nick" data-ta="nick">
           <button class="btn primary" type="submit" data-t="change">바꾸기</button>
         </form>
         <div class="row">
+          <button class="btn lb-result" id="lb-result" type="button" hidden></button>
           <button class="btn" id="over-looks" data-t="looks">꾸미기</button>
-          <button class="btn" id="share" data-t="share">공유하기</button>
+          <button class="btn" id="share" data-t="shareShort">공유</button>
         </div>
         <div class="copied" id="copied" aria-live="polite"></div>
+        <div class="ad-slot" id="over-ad"></div>
       </div>
     </div>
     <div class="overlay" id="lb" hidden>
@@ -721,6 +768,7 @@ button:focus-visible, input:focus-visible, .chip:focus-within { outline: 3px sol
             <button class="chip" data-lk="t" aria-pressed="false" data-t="lk.t">칭호</button>
             <button class="chip" data-lk="b" aria-pressed="false" data-t="lk.b">테두리</button>
             <button class="chip" data-lk="r" aria-pressed="false" data-t="lk.r">줄 배경</button>
+            <button class="chip" data-lk="e" aria-pressed="false" data-t="lk.e">강화</button>
           </div>
           <hr>
           <div class="looks-grid" id="looks-grid"></div>
@@ -1005,6 +1053,11 @@ const T = {
   'over.stuckPath': ['더 이을 사과가 없어요', 'No more chains', 'もうつなげない', '没有能连的了', '沒有能連的了'],
   'over.all': ['완판!', 'Sold out!', '完売！', '全部摘完！', '全部摘完！'],
   picked: ['딴 사과', 'Apples picked', 'とったりんご', '摘到的苹果', '摘到的蘋果'],
+  bestShort: ['최고', 'Best', 'ベスト', '最高', '最高'],
+  walletShort: ['지갑', 'Wallet', 'おさいふ', '钱包', '錢包'],
+  shareShort: ['공유', 'Share', '共有', '分享', '分享'],
+  rankLbl: ['순위', 'Ranking', '順位', '排名', '排名'],
+  rankWait: ['대기 중', 'Pending', '待機中', '等待中', '等待中'],
   myBest: ['내 최고 기록', 'My best', '自己ベスト', '我的最高纪录', '我的最高紀錄'],
   count: ['{n}개', '{n}', '{n}個', '{n}个', '{n}個'],
   extra: ['+30초', '+30s', '+30秒', '+30秒', '+30秒'],
@@ -1056,6 +1109,28 @@ const T = {
   'lk.t': ['칭호', 'Title', '称号', '称号', '稱號'],
   'lk.b': ['테두리', 'Border', 'わく', '边框', '邊框'],
   'lk.r': ['줄 배경', 'Row', '背景', '背景', '背景'],
+  'lk.e': ['강화', 'Upgrade', '強化', '强化', '強化'],
+  badNick: ['쓸 수 없는 닉네임이에요', "That name can't be used", 'その名前は使えません', '该昵称不可用', '該暱稱不可用'],
+  upNext: ['+{n} 도전 · 성공 확률 {p}%', 'Try for +{n} · {p}% chance', '+{n}に挑戦・成功率{p}%', '挑战+{n} · 成功率{p}%', '挑戰+{n} · 成功率{p}%'],
+  upBonus: ['실패 보너스 +{n}%p 포함', 'includes +{n}% from misses', '失敗ボーナス+{n}%を含む', '含失败加成+{n}%', '含失敗加成+{n}%'],
+  upGo: ['강화하기 · 사과 {n}개', 'Upgrade · {n} apples', '強化する・りんご{n}個', '强化 · {n}个苹果', '強化 · {n}個蘋果'],
+  upMax: ['최고 단계예요!', 'Top level!', '最高段階です！', '已达最高等级！', '已達最高等級！'],
+  upWin: ['성공! +{n}이 됐어요', 'Success! Now +{n}', '成功！+{n}になりました', '成功！升到+{n}', '成功！升到+{n}'],
+  upFail: ['아깝다! 다음 확률 +5%p', 'So close! +5% next try', '惜しい！次は確率+5%', '可惜！下次成功率+5%', '可惜！下次成功率+5%'],
+  upLv: ['단계', 'Level', '段階', '等级', '等級'],
+  upCost: ['사과', 'Apples', 'りんご', '苹果', '蘋果'],
+  upP: ['확률', 'Chance', '確率', '概率', '機率'],
+  upPerk: ['변화', 'Look', '変化', '变化', '變化'],
+  'perk.1': ['순위표 배지', 'Ranking badge', 'ランキングバッジ', '排行榜徽章', '排行榜徽章'],
+  'perk.3': ['윤기', 'Shine', 'ツヤ', '光泽', '光澤'],
+  'perk.5': ['반짝임', 'Sparkle', 'キラキラ', '闪亮', '閃亮'],
+  'perk.7': ['금빛', 'Golden glow', '金色の光', '金光', '金光'],
+  'perk.9': ['보라 배지', 'Purple badge', '紫バッジ', '紫色徽章', '紫色徽章'],
+  'perk.10': ['왕관', 'Crown', '王冠', '王冠', '王冠'],
+  upNote: ['실패해도 단계는 그대로예요. 실패할 때마다 다음 확률이 5%p씩 올라가요. 점수에는 영향이 없어요.',
+    'A miss never lowers your level, and every miss adds 5% to the next try. Scores are not affected.',
+    '失敗しても段階は下がりません。失敗するたびに次の確率が5%上がります。スコアには影響しません。',
+    '失败不会降级，每次失败下次成功率+5%。不影响分数。', '失敗不會降級，每次失敗下次成功率+5%。不影響分數。'],
   inUse: ['사용 중', 'In use', '使用中', '使用中', '使用中'],
   inUseOff: ['사용 중 · 누르면 빼기', 'In use · tap to remove', '使用中・タップで外す', '使用中 · 点击取下', '使用中 · 點擊取下'],
   use: ['쓰기', 'Use', '使う', '使用', '使用'],
@@ -1065,6 +1140,11 @@ const T = {
   'need.path': ['이어 긋기에서 사과 1,000개<br>({n}/1,000)', 'Pick 1,000 in Chain<br>({n}/1,000)', 'つなげるで1,000個<br>({n}/1,000)', '在连线中摘1,000个<br>({n}/1,000)', '在連線中摘1,000個<br>({n}/1,000)'],
   'need.days': ['7일 연속 플레이<br>({n}/7)', 'Play 7 days in a row<br>({n}/7)', '7日連続でプレイ<br>({n}/7)', '连续玩7天<br>({n}/7)', '連續玩7天<br>({n}/7)'],
   'need.sweep': ['한 판에 사과 전부 따기', 'Clear every apple in one game', '1ゲームで全部とる', '一局摘光所有苹果', '一局摘光所有蘋果'],
+  'need.up3': ['강화 +3 달성<br>(지금 +{n})', 'Upgrade to +3<br>(now +{n})', '強化+3達成<br>（今+{n}）', '强化到+3<br>（现在+{n}）', '強化到+3<br>（現在+{n}）'],
+  'need.up5': ['강화 +5 달성<br>(지금 +{n})', 'Upgrade to +5<br>(now +{n})', '強化+5達成<br>（今+{n}）', '强化到+5<br>（现在+{n}）', '強化到+5<br>（現在+{n}）'],
+  'need.up7': ['강화 +7 달성<br>(지금 +{n})', 'Upgrade to +7<br>(now +{n})', '強化+7達成<br>（今+{n}）', '强化到+7<br>（现在+{n}）', '強化到+7<br>（現在+{n}）'],
+  'need.up10': ['강화 +10 달성<br>(지금 +{n})', 'Upgrade to +10<br>(now +{n})', '強化+10達成<br>（今+{n}）', '强化到+10<br>（现在+{n}）', '強化到+10<br>（現在+{n}）'],
+  upGift: ['새 사과를 받았어요: {name}', 'New apple: {name}', '新しいりんご：{name}', '获得新苹果：{name}', '獲得新蘋果：{name}'],
   'need.champ': ['주간 순위 1위 하기', 'Reach #1 on a weekly board', '週間ランキングで1位', '拿下每周排行第一', '拿下每週排行第一'],
   'look.f.red': ['빨간 사과', 'Red apple', '赤りんご', '红苹果', '紅蘋果'],
   'look.f.green': ['청사과', 'Green apple', '青りんご', '青苹果', '青蘋果'],
@@ -1073,6 +1153,10 @@ const T = {
   'look.f.blue': ['파란 사과', 'Blue apple', 'ブルーりんご', '蓝苹果', '藍蘋果'],
   'look.f.black': ['흑사과', 'Black apple', 'くろりんご', '黑苹果', '黑蘋果'],
   'look.f.gold': ['황금 사과', 'Golden apple', '金のりんご', '金苹果', '金蘋果'],
+  'look.f.silver': ['은사과', 'Silver apple', '銀のりんご', '银苹果', '銀蘋果'],
+  'look.f.star': ['별빛 사과', 'Starlight apple', '星のりんご', '星光苹果', '星光蘋果'],
+  'look.f.rainbow': ['무지개 사과', 'Rainbow apple', 'にじりんご', '彩虹苹果', '彩虹蘋果'],
+  'look.f.diamond': ['다이아 사과', 'Diamond apple', 'ダイヤりんご', '钻石苹果', '鑽石蘋果'],
   'look.t.sprout': ['사과 새싹', 'Apple Sprout', 'りんごの芽', '苹果新芽', '蘋果新芽'],
   'look.t.farmer': ['사과 농부', 'Apple Farmer', 'りんご農家', '苹果农夫', '蘋果農夫'],
   'look.t.orchard': ['과수원 주인', 'Orchard Owner', '果樹園のあるじ', '果园园主', '果園園主'],
@@ -1205,6 +1289,7 @@ function render() {
   }
   board.insertAdjacentHTML('beforeend', '<span class="psum" id="psum" hidden></span>');
   $('over').hidden = !S.over;
+  if (!S.over) hideOverAd();
   paintApples();
   layout();
   hud();
@@ -1333,6 +1418,7 @@ for (const n of [1, 2, 3]) {
   im.src = `art/felt-apple-${n}.png`;
 }
 function paintApples() {
+  $('crate').dataset.up = upTier(upgrade().lv);
   const art = fruitArt(looks().on.f);
   if (!art.length) return;
   for (const el of els) el.style.setProperty('--img', art[(el.dataset.h >>> 13) % art.length]);
@@ -1687,6 +1773,7 @@ async function moreTime() {
   $('more-yes').hidden = true;
   if (!ok) return; // closed before the reward: the result stays as it is
   $('over').hidden = true;
+  hideOverAd();
   $('nick-form').hidden = true;
   S.over = false;
   S.extra = true;
@@ -1708,6 +1795,20 @@ let dblWait = 0;
 function canDouble() {
   const ad = window.rewardedAd;
   return !!S && S.over && !S.restored && !S.dblN && S.score > 0 && dblState().n < DBL_DAY && !!ad && ad.ready();
+}
+// one banner a result sheet: a fresh one each time the sheet opens, taken away when it closes
+var dropAd = null; // var: render() can run before this line
+function showOverAd() {
+  hideOverAd();
+  const el = $('over-ad');
+  if (!window.tossBanner) return;
+  dropAd = window.tossBanner.attach(el, on => el.classList.toggle('on', on));
+}
+function hideOverAd() {
+  if (dropAd) { dropAd(); dropAd = null; }
+  const el = $('over-ad');
+  el.classList.remove('on');
+  el.replaceChildren();
 }
 function offerDouble(tries = 8) {
   clearTimeout(dblWait);
@@ -1894,6 +1995,7 @@ function end(reason) {
   $('more-yes').disabled = false;
   $('copied').textContent = '';
   $('over').hidden = false;
+  showOverAd();
   pickMode(S.mode);
   markNew();
   modeNudge();
@@ -2035,7 +2137,17 @@ function nickname() {
   return n;
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// Names with a rude word are refused here, and the server turns any that get through into a plain "사과농부0000"
+// (supabase/schema.sql apple_bad_nick: the same words, spaces and marks taken out first).
+const BAD_NICK = /씨발|시발|씨바|씨빨|시빨|ㅅㅂ|ㅆㅂ|병신|븅신|빙신|ㅂㅅ|ㅄ|좆|좃|존나|졸라|개새|새끼|보지|자지|섹스|니미|니애미|느금|엠창|지랄|ㅈㄹ|썅|쌍년|창녀|걸레|fuck|shit|bitch|sex|porn|dick|pussy/;
+const badNick = n => BAD_NICK.test(String(n).toLowerCase().replace(/[^0-9a-z가-힣ㄱ-ㅎㅏ-ㅣ]/g, ''));
 // a new name re-sends this week's best scores so the board shows it
+function toastNick() {
+  const el = $('nick');
+  el.setCustomValidity(t('badNick'));
+  el.reportValidity();
+  el.addEventListener('input', () => el.setCustomValidity(''), { once: true });
+}
 function rename(n) {
   store('apple-nick', n.trim().slice(0, 12));
   resendWeek();
@@ -2133,6 +2245,7 @@ async function lbAfterGame() {
     e.preventDefault();
     const n = $('nick').value.trim();
     if (!n) return $('nick').focus();
+    if (badNick(n)) { toastNick(); return $('nick').select(); }
     $('nick-form').hidden = true;
     rename(n);
     await sendGame(game);
@@ -2186,7 +2299,7 @@ function appleRain() {
   setTimeout(() => box.remove(), 3500);
 }
 async function sendGame(g) {
-  showLbResult(t('posting'));
+  showLbResult(`<b class="rk">…</b><small>${t('rankLbl')}</small>`);
   const el = $('lb-result');
   el.classList.remove('big');
   try {
@@ -2197,20 +2310,17 @@ async function sendGame(g) {
     const first = !!before && before.rank === 0, up = first || (!!before && r.rank < before.rank);
     const top10 = up && r.rank <= 10 && (first || before.rank > 10);
     const rk = n => t('rank', { n });
-    const head = !up ? `${t('thisWeek')} ${rk(r.rank)}`
-      : first ? `<span class="up">NEW</span>${t('firstWeek')} · <b class="rk">${rk(r.rank)}</b>`
-      : `<span class="up">${r.rank === 1 ? t('firstPlace') : top10 ? 'TOP 10' : '▲' + (before.rank - r.rank)}</span>` +
-        `${t('thisWeek')} <span class="from">${rk(before.rank)}</span> → <b class="rk">${rk(r.rank)}</b>`;
-    showLbResult(head + `<span class="muted">${t('meta', { total: r.total, best: t('count', { n: r.best }), nick: esc(nickname()) })}</span>` + next +
-      `<button class="linkish" type="button" data-open-lb>${t('seeAll')}</button>` +
-      `<button class="linkish" type="button" data-rename>${t('renameNick')}</button>`);
+    // one small button: the place, and under it what changed (NEW, ▲2, TOP 10, 1등!) or just "순위"
+    const tag = !up ? t('rankLbl') : `<span class="up">${first ? 'NEW' : r.rank === 1 ? t('firstPlace') : top10 ? 'TOP 10' : '▲' + (before.rank - r.rank)}</span>`;
+    showLbResult(`<b class="rk">${rk(r.rank)}</b><small>${tag}</small>`);
+    el.setAttribute('aria-label', `${t('thisWeek')} ${rk(r.rank)}${next ? ' · ' + next.replace(/<[^>]+>/g, '') : ''}`);
     el.classList.toggle('big', top10 || (up && r.rank === 1));
     if (up && !first) countRank(el.querySelector('.rk'), before.rank, r.rank);
     if (up && !first) play('harvest-big', 0.7);
     if (up && r.rank === 1 && r.total > 1) appleRain(); // not for being the week's only player
   } catch (e) {
     queueScore(g.day, g.mode, g.score, g.extra);
-    showLbResult(t('offline'));
+    showLbResult(`<b class="rk">–</b><small>${t('rankWait')}</small>`);
   }
 }
 
@@ -2255,15 +2365,7 @@ async function openBoard(mode) {
 
 $('rank').hidden = !lbOn();
 $('rank').addEventListener('click', () => openBoard(prefs.mode));
-$('lb-result').addEventListener('click', e => {
-  if (e.target.closest('[data-open-lb]')) openBoard(S.mode);
-  if (e.target.closest('[data-rename]')) {
-    $('nick').value = nickname();
-    $('nick-form').hidden = false;
-    $('nick').focus();
-    $('nick').select();
-  }
-});
+$('lb-result').addEventListener('click', () => openBoard(S.mode));
 // each mode has its own weekly board
 for (const b of document.querySelectorAll('[data-lb]')) b.addEventListener('click', () => { if (b.dataset.lb !== lbMode) openBoard(b.dataset.lb); });
 $('lb-close').addEventListener('click', () => { $('lb').hidden = true; });
@@ -2273,7 +2375,8 @@ $('lb-play').addEventListener('click', () => { // plays the mode of the board on
   nextGame(false);
 });
 $('lb-rename').addEventListener('click', () => {
-  const n = prompt(t('newNick'), nickname());
+  let n = prompt(t('newNick'), nickname());
+  while (n != null && n.trim() && badNick(n)) n = prompt(t('badNick') + '\n' + t('newNick'), n);
   if (n == null || !n.trim()) return;
   rename(n);
   openBoard();
@@ -2295,6 +2398,11 @@ const LOOKS = {
     { id: 'blue', price: 1200, rgb: [70, 130, 220] },
     { id: 'black', price: 1500, rgb: [70, 60, 70] },
     { id: 'gold', price: 3000, rgb: [245, 190, 40] },
+    // got only by upgrading (UPG): free, and given the moment the level is reached (grantUpFruits)
+    { id: 'silver', price: 0, rgb: [200, 205, 215], need: 'up3' },
+    { id: 'star', price: 0, rgb: [110, 185, 255], need: 'up5' },
+    { id: 'rainbow', price: 0, rgb: 'rainbow', need: 'up7' },
+    { id: 'diamond', price: 0, rgb: [185, 240, 255], need: 'up10' },
   ],
   t: [
     { id: 'sprout', price: 100 },
@@ -2327,8 +2435,24 @@ const NEEDS = {
   days: { n: s => s.best, of: 7 },
   sweep: { n: s => +!!s.sweep, of: 1 },
   champ: { n: s => +!!s.champ, of: 1 },
+  up3: { n: () => upgrade().lv, of: 3 },
+  up5: { n: () => upgrade().lv, of: 5 },
+  up7: { n: () => upgrade().lv, of: 7 },
+  up10: { n: () => upgrade().lv, of: 10 },
 };
 const lookItem = (k, id) => LOOKS[k] && LOOKS[k].find(x => x.id === id);
+// 강화: the player's apple goes up a level for apples, by chance. A miss never takes a level away; it adds 5 points to
+// the next try's chance until a success. The level shows as a badge on the ranking ("e=7" in the look) and makes the
+// apples on the board shine (upTier). Like the looks, it changes no score and lives on the device.
+const UPG = [ // level 1..10: cost in apples, chance in %, and what it adds
+  { cost: 50, p: 100, perk: 1 }, { cost: 80, p: 90 }, { cost: 120, p: 80, perk: 3 }, { cost: 180, p: 70 },
+  { cost: 250, p: 60, perk: 5 }, { cost: 350, p: 50 }, { cost: 500, p: 40, perk: 7 }, { cost: 700, p: 30 },
+  { cost: 1000, p: 25, perk: 9 }, { cost: 1500, p: 20, perk: 10 },
+];
+const UPG_BONUS = 5;
+const upgrade = () => ({ lv: 0, bonus: 0, ...load('apple-up', {}) });
+const upTier = lv => lv >= 10 ? 4 : lv >= 7 ? 3 : lv >= 5 ? 2 : lv >= 3 ? 1 : 0;
+const lvBadge = lv => lv >= 10 ? 4 : lv >= 9 ? 3 : lv >= 1 ? 1 : 0; // the badge: red, purple at +9, gold at +10
 function wallet() {
   let w = load('apple-wallet', null);
   if (!w) { // those who played before the wallet start with a little, enough for something small
@@ -2342,15 +2466,17 @@ const stats = () => ({ box: 0, drop: 0, path: 0, sweep: false, champ: false, day
 function feat(k) { const st = stats(); if (!st[k]) { st[k] = true; store('apple-stats', st); } }
 function looks() {
   const l = load('apple-looks', {});
-  return { own: l.own || [], on: { f: 'red', t: '', b: '', r: '', ...(l.on || {}) } };
+  return { own: l.own || [], on: { f: 'red', t: '', b: '', r: '', ...(l.on || {}), e: upgrade().lv } };
 }
 const owns = (l, k, id) => (k === 'f' && id === 'red') || l.own.includes(k + '.' + id);
-const lookStr = on => ['f', 't', 'b', 'r'].filter(k => on[k] && lookItem(k, on[k]) && !(k === 'f' && on[k] === 'red')).map(k => k + '=' + on[k]).join(';');
+const lookStr = on => ['f', 't', 'b', 'r'].filter(k => on[k] && lookItem(k, on[k]) && !(k === 'f' && on[k] === 'red')).map(k => k + '=' + on[k])
+  .concat(on.e > 0 ? ['e=' + on.e] : []).join(';');
 function parseLook(str) {
   const on = {};
   for (const part of String(str || '').split(';')) {
     const [k, id] = part.split('=');
     if (lookItem(k, id)) on[k] = id;
+    else if (k === 'e' && /^([1-9]|10)$/.test(id)) on.e = +id;
   }
   return on;
 }
@@ -2378,7 +2504,11 @@ function earnApples(reason) {
 // The fruit looks are the felt apples with the red felt painted over in another colour, made once from the art:
 // a pixel is red felt as far as its red outruns its green and blue, and its red keeps the felt's shading. The leaf,
 // stem and stitches are not red, so they stay as they are.
-function recolor(im, [tr, tg, tb]) {
+const hsl = (h, s, l) => { // h 0..360, s/l 0..1 -> [r, g, b] 0..255
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  return [0, 8, 4].map(n => 255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+};
+function recolor(im, rgb) {
   const c = document.createElement('canvas');
   c.width = im.naturalWidth; c.height = im.naturalHeight;
   const x = c.getContext('2d');
@@ -2389,6 +2519,7 @@ function recolor(im, [tr, tg, tb]) {
     const m = Math.max(0, Math.min(1, (r - Math.max(g, b) - 60) / 60));
     if (!m) continue;
     const s = Math.min(1.25, r / 200);
+    const [tr, tg, tb] = rgb === 'rainbow' ? hsl(((i >> 2) / c.width / c.height) * 300, .85, .58) : rgb; // top red, down to violet
     a[i] = r + (Math.min(255, tr * s) - r) * m;
     a[i + 1] = g + (Math.min(255, tg * s) - g) * m;
     a[i + 2] = b + (Math.min(255, tb * s) - b) * m;
@@ -2410,7 +2541,7 @@ function fruitIcon(id) {
   const i = document.createElement('i'), art = fruitArt(id), it = lookItem('f', id);
   i.className = 'fr';
   if (art.length) i.style.backgroundImage = art[0];
-  else { i.classList.add('dot'); i.style.background = it && it.rgb ? `rgb(${it.rgb})` : 'var(--red)'; }
+  else { i.classList.add('dot'); i.style.background = it && Array.isArray(it.rgb) ? `rgb(${it.rgb})` : it && it.rgb ? 'linear-gradient(#e44, #fb3, #4c6, #49f, #a5e)' : 'var(--red)'; }
   return i;
 }
 // A ranking line: rank, the name with its look, the score. Plain red apples get no fruit in front: most lines are those.
@@ -2422,7 +2553,18 @@ function rankRow(n, name, pts, on, me) {
   li.children[2].textContent = pts;
   const who = li.children[1], nm = who.firstChild;
   nm.firstChild.textContent = name;
-  if (on.f && on.f !== 'red' && lookItem('f', on.f)) nm.prepend(fruitIcon(on.f));
+  const tier = upTier(on.e || 0);
+  if ((on.f && on.f !== 'red' && lookItem('f', on.f)) || tier) {
+    const fr = fruitIcon(lookItem('f', on.f) ? on.f : 'red');
+    if (tier) fr.dataset.up = tier;
+    nm.prepend(fr);
+  }
+  if (on.e > 0) {
+    const lv = document.createElement('b');
+    lv.className = 'lv t' + lvBadge(on.e);
+    lv.textContent = (on.e >= 10 ? '👑' : '') + '+' + on.e;
+    nm.appendChild(lv);
+  }
   if (lookItem('b', on.b)) nm.classList.add('bd', 'bd-' + on.b);
   if (lookItem('t', on.t)) {
     const tt = document.createElement('small');
@@ -2464,6 +2606,7 @@ function drawLooks() {
   pv.appendChild(rankRow('', nickname(), '', on, true));
   const grid = $('looks-grid');
   grid.textContent = '';
+  if (k === 'e') { drawUpgrade(grid, w); return; }
   for (const it of LOOKS[k]) {
     const own = owns(l, k, it.id), using = l.on[k] === it.id;
     const need = !own && it.need ? NEEDS[it.need] : null, done = need ? need.n(st) : 0, locked = !!need && done < need.of;
@@ -2491,13 +2634,118 @@ function drawLooks() {
 function saveLooks(l, fruit) {
   store('apple-looks', l);
   if (fruit) paintApples();
-  // the ranking catches up with this week's scores; a few taps in a row send once
+  sendLookSoon();
+}
+// the ranking catches up with this week's scores; a few taps in a row send once
+function sendLookSoon() {
   clearTimeout(lookSend);
   if (lbOn()) lookSend = setTimeout(() => { resendWeek(); flushPending(); }, 1500);
 }
+
+let upBusy = false, upMsg = null; // upMsg: the last try's result, shown until the sheet changes
+function drawUpgrade(grid, w) {
+  const u = upgrade(), next = UPG[u.lv], tier = upTier(u.lv);
+  const box = document.createElement('div');
+  box.className = 'up';
+  const ap = document.createElement('div');
+  ap.className = 'up-apple';
+  ap.id = 'up-apple';
+  ap.dataset.up = tier;
+  ap.appendChild(fruitIcon(looks().on.f));
+  box.appendChild(ap);
+  const lv = document.createElement('p');
+  lv.className = 'up-lv';
+  lv.textContent = (u.lv >= 10 ? '👑 ' : '') + '+' + u.lv;
+  box.appendChild(lv);
+  const nx = document.createElement('p');
+  nx.className = 'up-next';
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.className = 'btn primary';
+  go.id = 'up-go';
+  if (next) {
+    const p = Math.min(100, next.p + u.bonus);
+    nx.textContent = t('upNext', { n: u.lv + 1, p });
+    if (u.bonus) { const sm = document.createElement('small'); sm.textContent = t('upBonus', { n: u.bonus }); nx.appendChild(sm); }
+    go.textContent = t('upGo', { n: next.cost.toLocaleString() });
+    go.disabled = upBusy || w.coins < next.cost;
+  } else {
+    nx.textContent = t('upMax');
+    go.hidden = true;
+  }
+  box.appendChild(nx);
+  box.appendChild(go);
+  const msg = document.createElement('p');
+  msg.className = 'up-msg' + (upMsg ? ' ' + upMsg.kind : '');
+  msg.id = 'up-msg';
+  msg.textContent = upMsg ? upMsg.text : '';
+  box.appendChild(msg);
+  // every level's cost and chance, out in the open
+  const tb = document.createElement('table');
+  tb.className = 'up-table';
+  tb.innerHTML = `<tr><th>${esc(t('upLv'))}</th><th>${esc(t('upCost'))}</th><th>${esc(t('upP'))}</th><th>${esc(t('upPerk'))}</th></tr>`;
+  UPG.forEach((g, i) => {
+    const tr = document.createElement('tr');
+    if (i < u.lv) tr.className = 'done';
+    else if (i === u.lv) tr.className = 'cur';
+    tr.innerHTML = `<td>+${i + 1}</td><td>${g.cost.toLocaleString()}</td><td>${g.p}%</td><td>${g.perk ? esc(t('perk.' + g.perk)) : ''}</td>`;
+    tb.appendChild(tr);
+  });
+  box.appendChild(tb);
+  const note = document.createElement('p');
+  note.className = 'up-note';
+  note.textContent = t('upNote');
+  box.appendChild(note);
+  grid.appendChild(box);
+}
+// The fruits that come with a level: owned the moment the level is reached, and put on at once.
+function grantUpFruits() {
+  const l = looks(), lv = upgrade().lv, got = [];
+  for (const it of LOOKS.f) {
+    if (!/^up\d+$/.test(it.need || '') || owns(l, 'f', it.id) || lv < NEEDS[it.need].of) continue;
+    l.own.push('f.' + it.id);
+    l.on.f = it.id;
+    got.push(it.id);
+  }
+  if (got.length) { store('apple-looks', l); paintApples(); }
+  return got;
+}
+// a try: the apples go at once, the apple shakes for a moment, then the result
+function tryUpgrade() {
+  const u = upgrade(), next = UPG[u.lv], w = wallet();
+  if (upBusy || !next || w.coins < next.cost) return;
+  upBusy = true;
+  w.coins -= next.cost;
+  store('apple-wallet', w);
+  const chance = Math.min(100, next.p + u.bonus), ok = Math.random() * 100 < chance;
+  if (ok) { u.lv++; u.bonus = 0; } else u.bonus += UPG_BONUS;
+  store('apple-up', u); // saved before the show, so closing the sheet midway changes nothing
+  track('apple_upgrade', { to: UPG.indexOf(next) + 1, ok, chance });
+  unlockAudio();
+  play('tick', 0.5);
+  upMsg = null;
+  drawLooks();
+  const ap = $('up-apple');
+  if (ap) ap.classList.add('shake');
+  setTimeout(() => {
+    upBusy = false;
+    const gift = ok ? grantUpFruits() : [];
+    upMsg = ok ? { kind: 'win', text: t('upWin', { n: u.lv }) + (gift.length ? ' · ' + t('upGift', { name: t('look.f.' + gift[gift.length - 1]) }) : '') }
+      : { kind: 'lose', text: t('upFail') };
+    if (!$('looks').hidden && lookTab === 'e') {
+      drawLooks();
+      const a = $('up-apple');
+      if (a) { a.classList.add(ok ? 'win' : 'lose'); }
+    }
+    play(ok ? 'harvest-big' : 'miss', ok ? 0.7 : 0.5);
+    if (gift.length) setTimeout(() => play('bell', 0.6), 500);
+    if (ok) { paintApples(); sendLookSoon(); }
+  }, 900);
+}
+$('looks-grid').addEventListener('click', e => { if (e.target.closest('#up-go')) tryUpgrade(); });
 $('looks-grid').addEventListener('click', e => {
   const b = e.target.closest('.look');
-  if (!b) return;
+  if (!b || lookTab === 'e') return;
   const k = lookTab, id = b.dataset.id, it = lookItem(k, id), l = looks(), w = wallet();
   const need = it.need ? NEEDS[it.need] : null, locked = !owns(l, k, id) && !!need && need.n(stats()) < need.of;
   if (owns(l, k, id)) {
@@ -2522,6 +2770,7 @@ $('looks-grid').addEventListener('click', e => {
 for (const b of document.querySelectorAll('[data-lk]')) b.addEventListener('click', () => {
   lookTab = b.dataset.lk;
   lookAsk = null;
+  upMsg = null;
   drawLooks();
   $('looks-grid').scrollTop = 0;
 });
@@ -2631,6 +2880,7 @@ function start(data) {
   delete prefs.daily;
   if (!MODES[prefs.mode]) prefs.mode = MODE; // 'classic' (17×10) and other retired modes
   wallet(); // made before the first game ends, so the head start goes only to those who played before the wallet
+  grantUpFruits(); // a level reached on an app from before the upgrade fruits
   if (data && data.S) {
     S = { ...data.S, restored: data.S.over }; // resumes paused; the clock restarts on the next drag
     render();
