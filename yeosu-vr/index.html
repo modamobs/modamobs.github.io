@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>여수 VR 투어 견본</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- A-Frame: 이 줄은 지우지 마세요 -->
+  <script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
+</head>
+<body>
+<script>
+  // ===== 여기만 바꾸면 돼요 =====================================
+  // image: 360° 사진 주소. 비워 두면 color(배경색)로 보여요.
+  const SCENES = [
+    {
+      name: "오동도 동백숲",
+      text: "겨울에도 붉은 동백꽃이 피는 섬이에요.\n주황색 화살표를 누르면 등대로 가요.",
+      image: "",
+      color: "#8fd3c7",
+      next: 1
+    },
+    {
+      name: "오동도 등대",
+      text: "등대에 오르면 여수 바다가 한눈에 보여요.\n아래 퀴즈를 풀어 보세요!",
+      image: "",
+      color: "#7fb8e8",
+      next: 0
+    }
+  ];
+
+  const QUIZ = {
+    scene: 1,
+    question: "오동도는 무엇으로 육지와 이어져 있을까요?",
+    choices: ["① 방파제", "② 케이블카", "③ 배만 다녀요"],
+    answer: 0,
+    correct: "정답! 방파제 길로 걸어갈 수 있어요.",
+    wrong: "아쉬워요. 다시 골라 보세요!"
+  };
+  // ============================================================
+</script>
+
+<script>
+  // 아래 코드는 바꾸지 않아도 돼요.
+  // A-Frame 기본 글자는 한글이 안 나와서, 글자를 그림으로 그려 판에 붙입니다.
+  AFRAME.registerComponent("label", {
+    schema: {
+      text: { default: "" },
+      bg: { default: "#0b3c5d" },
+      fg: { default: "#ffffff" },
+      size: { default: 56 }
+    },
+    init: function () {
+      this.canvas = document.createElement("canvas");
+      this.canvas.width = 1024;
+      this.canvas.height = 384;
+      this.texture = new THREE.CanvasTexture(this.canvas);
+      if ("colorSpace" in this.texture) this.texture.colorSpace = THREE.SRGBColorSpace;
+      this.apply = this.apply.bind(this);
+      this.el.addEventListener("object3dset", this.apply);
+    },
+    update: function () {
+      const ctx = this.canvas.getContext("2d");
+      const d = this.data;
+      ctx.fillStyle = d.bg;
+      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      ctx.fillStyle = d.fg;
+      ctx.font = `bold ${d.size}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const lines = String(d.text).split("\n");
+      const gap = d.size * 1.35;
+      const top = this.canvas.height / 2 - (gap * (lines.length - 1)) / 2;
+      lines.forEach((line, i) => ctx.fillText(line, this.canvas.width / 2, top + i * gap));
+      this.texture.needsUpdate = true;
+      this.apply();
+    },
+    apply: function () {
+      const mesh = this.el.getObject3D("mesh");
+      if (!mesh) return;
+      mesh.material.map = this.texture;
+      mesh.material.color.set("#ffffff");
+      mesh.material.needsUpdate = true;
+    }
+  });
+</script>
+
+<a-scene>
+  <!-- 360° 배경 -->
+  <a-sky id="sky" color="#8fd3c7"></a-sky>
+
+  <!-- 카메라: 컴퓨터에서는 마우스, 헤드셋에서는 컨트롤러 레이저로 눌러요 -->
+  <a-entity id="rig">
+    <a-entity camera look-controls position="0 1.6 0">
+      <a-entity cursor="rayOrigin: mouse" raycaster="objects: .clickable"></a-entity>
+    </a-entity>
+    <a-entity laser-controls="hand: right" raycaster="objects: .clickable; far: 20"></a-entity>
+    <a-entity laser-controls="hand: left" raycaster="objects: .clickable; far: 20"></a-entity>
+  </a-entity>
+
+  <!-- 장면 이름과 안내 문구 -->
+  <a-plane id="title" width="2.4" height="0.45" position="0 2.55 -3"
+           material="shader: flat" label="size: 120"></a-plane>
+  <a-plane id="info" width="3.2" height="1.2" position="0 1.95 -3"
+           material="shader: flat" label="size: 52"></a-plane>
+
+  <!-- 다음 장면 화살표(핫스팟) -->
+  <a-plane id="nextBtn" class="clickable" width="0.7" height="0.7" position="2.1 1.6 -2.6"
+           material="shader: flat" label="text: ▶; bg: #ff7a59; size: 220"></a-plane>
+
+  <!-- 퀴즈 -->
+  <a-entity id="quiz" visible="false">
+    <a-plane id="question" width="3.2" height="0.5" position="0 1.15 -3"
+             material="shader: flat" label="bg: #eaf4f6; fg: #0b3c5d; size: 64"></a-plane>
+  </a-entity>
+  <a-plane id="result" width="3.2" height="0.45" position="0 0.2 -2.9" visible="false"
+           material="shader: flat" label="bg: #ff7a59; size: 64"></a-plane>
+</a-scene>
+
+<script>
+  let current = 0;
+  const sky = document.getElementById("sky");
+  const title = document.getElementById("title");
+  const info = document.getElementById("info");
+  const quiz = document.getElementById("quiz");
+  const question = document.getElementById("question");
+  const result = document.getElementById("result");
+
+  function show(index) {
+    current = index;
+    const s = SCENES[index];
+    if (s.image) {
+      sky.setAttribute("src", s.image);
+    } else {
+      sky.removeAttribute("src");
+      sky.setAttribute("color", s.color);
+    }
+    title.setAttribute("label", "text", s.name);
+    info.setAttribute("label", "text", s.text);
+    result.setAttribute("visible", false);
+    buildQuiz(index === QUIZ.scene);
+  }
+
+  function buildQuiz(visible) {
+    quiz.setAttribute("visible", visible);
+    quiz.querySelectorAll(".choice").forEach(el => el.parentNode.removeChild(el));
+    if (!visible) return;
+    question.setAttribute("label", "text", QUIZ.question);
+    QUIZ.choices.forEach((label, i) => {
+      const btn = document.createElement("a-plane");
+      btn.setAttribute("class", "clickable choice");
+      btn.setAttribute("width", 1.0);
+      btn.setAttribute("height", 0.38);
+      btn.setAttribute("position", `${(i - 1) * 1.1} 0.65 -3`);
+      btn.setAttribute("material", "shader: flat");
+      btn.setAttribute("label", { text: label, bg: "#0b3c5d", fg: "#ffffff", size: 90 });
+      btn.addEventListener("click", () => {
+        result.setAttribute("label", "text", i === QUIZ.answer ? QUIZ.correct : QUIZ.wrong);
+        result.setAttribute("visible", true);
+      });
+      quiz.appendChild(btn);
+    });
+  }
+
+  document.getElementById("nextBtn").addEventListener("click", () => {
+    show(SCENES[current].next);
+  });
+
+  const scene = document.querySelector("a-scene");
+  if (scene.hasLoaded) show(0); else scene.addEventListener("loaded", () => show(0));
+</script>
+</body>
+</html>
