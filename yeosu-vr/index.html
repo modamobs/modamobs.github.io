@@ -1,172 +1,52 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8">
-  <title>여수 VR 투어 견본</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- A-Frame: 이 줄은 지우지 마세요 -->
-  <script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>여수 한 바퀴 VR</title>
+<meta name="description" content="오동도, 해상케이블카, 거북선, 향일암을 3D로 둘러보는 여수 웹 VR 투어">
+<style>
+  @font-face { font-family: "Pretendard"; font-weight: 700; font-display: block;
+    src: url("lib/Pretendard-Bold.subset.woff2") format("woff2"); }
+  html, body { margin: 0; height: 100%; background: #0c2233; }
+  body { font-family: "Pretendard", "Noto Sans KR", sans-serif; font-weight: 700; color: #fff; }
+  #start { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    padding: 16px; box-sizing: border-box; background: rgba(7, 24, 38, .45); }
+  #card { width: min(560px, 100%); box-sizing: border-box; padding: 32px; border-radius: 20px; background: #0c2a3e; text-align: center; }
+  #card h1 { margin: 0 0 10px; font-size: clamp(30px, 7vw, 44px); line-height: 1.2; }
+  #card p { margin: 0 0 22px; font-size: 18px; line-height: 1.6; color: #cfe3ee; word-break: keep-all; }
+  #card button { display: block; width: 100%; min-height: 62px; margin-top: 12px; border: 0; border-radius: 14px;
+    font: inherit; font-size: 22px; cursor: pointer; }
+  #card button:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+  #goVR { background: #ffcf5c; color: #14222c; }
+  #goVR[hidden] { display: none; }
+  #goFlat { background: #1c4b66; color: #fff; }
+  #card small { display: block; margin-top: 18px; font-size: 15px; line-height: 1.5; color: #9fbccb; word-break: keep-all; }
+</style>
+<script src="lib/aframe-v1.7.1.min.js"></script>
+<script src="js/engine.js?v=1"></script>
+<script src="js/models.js?v=1"></script>
+<script src="js/places.js?v=1"></script>
 </head>
 <body>
-<script>
-  // ===== 여기만 바꾸면 돼요 =====================================
-  // image: 360° 사진 주소. 비워 두면 color(배경색)로 보여요.
-  const SCENES = [
-    {
-      name: "오동도 동백숲",
-      text: "겨울에도 붉은 동백꽃이 피는 섬이에요.\n주황색 화살표를 누르면 등대로 가요.",
-      image: "",
-      color: "#8fd3c7",
-      next: 1
-    },
-    {
-      name: "오동도 등대",
-      text: "등대에 오르면 여수 바다가 한눈에 보여요.\n아래 퀴즈를 풀어 보세요!",
-      image: "",
-      color: "#7fb8e8",
-      next: 0
-    }
-  ];
-
-  const QUIZ = {
-    scene: 1,
-    question: "오동도는 무엇으로 육지와 이어져 있을까요?",
-    choices: ["① 방파제", "② 케이블카", "③ 배만 다녀요"],
-    answer: 0,
-    correct: "정답! 방파제 길로 걸어갈 수 있어요.",
-    wrong: "아쉬워요. 다시 골라 보세요!"
-  };
-  // ============================================================
-</script>
-
-<script>
-  // 아래 코드는 바꾸지 않아도 돼요.
-  // A-Frame 기본 글자는 한글이 안 나와서, 글자를 그림으로 그려 판에 붙입니다.
-  AFRAME.registerComponent("label", {
-    schema: {
-      text: { default: "" },
-      bg: { default: "#0b3c5d" },
-      fg: { default: "#ffffff" },
-      size: { default: 56 }
-    },
-    init: function () {
-      this.canvas = document.createElement("canvas");
-      this.canvas.width = 1024;
-      this.canvas.height = 384;
-      this.texture = new THREE.CanvasTexture(this.canvas);
-      if ("colorSpace" in this.texture) this.texture.colorSpace = THREE.SRGBColorSpace;
-      this.apply = this.apply.bind(this);
-      this.el.addEventListener("object3dset", this.apply);
-    },
-    update: function () {
-      const ctx = this.canvas.getContext("2d");
-      const d = this.data;
-      ctx.fillStyle = d.bg;
-      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-      ctx.fillStyle = d.fg;
-      ctx.font = `bold ${d.size}px sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      const lines = String(d.text).split("\n");
-      const gap = d.size * 1.35;
-      const top = this.canvas.height / 2 - (gap * (lines.length - 1)) / 2;
-      lines.forEach((line, i) => ctx.fillText(line, this.canvas.width / 2, top + i * gap));
-      this.texture.needsUpdate = true;
-      this.apply();
-    },
-    apply: function () {
-      const mesh = this.el.getObject3D("mesh");
-      if (!mesh) return;
-      mesh.material.map = this.texture;
-      mesh.material.color.set("#ffffff");
-      mesh.material.needsUpdate = true;
-    }
-  });
-</script>
-
-<a-scene>
-  <!-- 360° 배경 -->
-  <a-sky id="sky" color="#8fd3c7"></a-sky>
-
-  <!-- 카메라: 컴퓨터에서는 마우스, 헤드셋에서는 컨트롤러 레이저로 눌러요 -->
+<div id="start">
+  <div id="card">
+    <h1>여수 한 바퀴</h1>
+    <p id="lead">장면을 만들고 있어요.</p>
+    <button id="goVR" hidden>VR로 보기</button>
+    <button id="goFlat" disabled>이 화면에서 보기</button>
+    <small>헤드셋에서는 컨트롤러로 가리키고 방아쇠를 당겨요.<br>컴퓨터에서는 끌어서 둘러보고 눌러요.</small>
+  </div>
+</div>
+<a-scene renderer="antialias: true; colorManagement: true; foveationLevel: 1" background="color: #0c2233"
+         xr-mode-ui="XRMode: vr" loading-screen="enabled: false" light="defaultLightsEnabled: false" tour>
   <a-entity id="rig">
-    <a-entity camera look-controls position="0 1.6 0">
-      <a-entity cursor="rayOrigin: mouse" raycaster="objects: .clickable"></a-entity>
-    </a-entity>
-    <a-entity laser-controls="hand: right" raycaster="objects: .clickable; far: 20"></a-entity>
-    <a-entity laser-controls="hand: left" raycaster="objects: .clickable; far: 20"></a-entity>
+    <a-entity id="head" camera="near: 0.1; far: 1600; fov: 75" look-controls wasd-controls="enabled: false" position="0 1.6 0"></a-entity>
+    <a-entity id="mouse" cursor="rayOrigin: mouse; mouseCursorStylesEnabled: true" raycaster="objects: .clickable; far: 400"></a-entity>
+    <a-entity id="handR" laser-controls="hand: right; model: false" raycaster="objects: .clickable; far: 400; lineColor: #ffe9a8; lineOpacity: 0.7"></a-entity>
+    <a-entity id="handL" laser-controls="hand: left; model: false" raycaster="objects: .clickable; far: 400; lineColor: #ffe9a8; lineOpacity: 0.7"></a-entity>
   </a-entity>
-
-  <!-- 장면 이름과 안내 문구 -->
-  <a-plane id="title" width="2.4" height="0.45" position="0 2.55 -3"
-           material="shader: flat" label="size: 120"></a-plane>
-  <a-plane id="info" width="3.2" height="1.2" position="0 1.95 -3"
-           material="shader: flat" label="size: 52"></a-plane>
-
-  <!-- 다음 장면 화살표(핫스팟) -->
-  <a-plane id="nextBtn" class="clickable" width="0.7" height="0.7" position="2.1 1.6 -2.6"
-           material="shader: flat" label="text: ▶; bg: #ff7a59; size: 220"></a-plane>
-
-  <!-- 퀴즈 -->
-  <a-entity id="quiz" visible="false">
-    <a-plane id="question" width="3.2" height="0.5" position="0 1.15 -3"
-             material="shader: flat" label="bg: #eaf4f6; fg: #0b3c5d; size: 64"></a-plane>
-  </a-entity>
-  <a-plane id="result" width="3.2" height="0.45" position="0 0.2 -2.9" visible="false"
-           material="shader: flat" label="bg: #ff7a59; size: 64"></a-plane>
 </a-scene>
-
-<script>
-  let current = 0;
-  const sky = document.getElementById("sky");
-  const title = document.getElementById("title");
-  const info = document.getElementById("info");
-  const quiz = document.getElementById("quiz");
-  const question = document.getElementById("question");
-  const result = document.getElementById("result");
-
-  function show(index) {
-    current = index;
-    const s = SCENES[index];
-    if (s.image) {
-      sky.setAttribute("src", s.image);
-    } else {
-      sky.removeAttribute("src");
-      sky.setAttribute("color", s.color);
-    }
-    title.setAttribute("label", "text", s.name);
-    info.setAttribute("label", "text", s.text);
-    result.setAttribute("visible", false);
-    buildQuiz(index === QUIZ.scene);
-  }
-
-  function buildQuiz(visible) {
-    quiz.setAttribute("visible", visible);
-    quiz.querySelectorAll(".choice").forEach(el => el.parentNode.removeChild(el));
-    if (!visible) return;
-    question.setAttribute("label", "text", QUIZ.question);
-    QUIZ.choices.forEach((label, i) => {
-      const btn = document.createElement("a-plane");
-      btn.setAttribute("class", "clickable choice");
-      btn.setAttribute("width", 1.0);
-      btn.setAttribute("height", 0.38);
-      btn.setAttribute("position", `${(i - 1) * 1.1} 0.65 -3`);
-      btn.setAttribute("material", "shader: flat");
-      btn.setAttribute("label", { text: label, bg: "#0b3c5d", fg: "#ffffff", size: 90 });
-      btn.addEventListener("click", () => {
-        result.setAttribute("label", "text", i === QUIZ.answer ? QUIZ.correct : QUIZ.wrong);
-        result.setAttribute("visible", true);
-      });
-      quiz.appendChild(btn);
-    });
-  }
-
-  document.getElementById("nextBtn").addEventListener("click", () => {
-    show(SCENES[current].next);
-  });
-
-  const scene = document.querySelector("a-scene");
-  if (scene.hasLoaded) show(0); else scene.addEventListener("loaded", () => show(0));
-</script>
+<script src="js/app.js?v=1"></script>
 </body>
 </html>
