@@ -47,6 +47,12 @@
     <a-entity id="handL" laser-controls="hand: left; model: false" raycaster="objects: .clickable; far: 400; lineColor: #ffe9a8; lineOpacity: 0.7"></a-entity>
   </a-entity>
 </a-scene>
+<script>
+  // 열리지 않을 때 까닭을 화면에 알려 준다
+  (() => { const say = t => { document.getElementById("lead").textContent = t; };
+    if (!window.AFRAME || !window.Y || !Y.places) return say("파일을 다 받지 못했어요. 인터넷 연결을 확인하고 새로 고쳐 주세요.");
+    if (!document.createElement("canvas").getContext("webgl2")) say("이 브라우저에서는 3D 화면(WebGL)을 쓸 수 없어요. 헤드셋이나 크롬에서 열어 주세요."); })();
+</script>
 <script src="js/app.js?v=1"></script>
 </body>
 </html>
