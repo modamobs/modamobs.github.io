@@ -2,6 +2,7 @@ name: Build Yeosu VR APKs (unsigned)
 on:
   push:
     branches: [yeosu-apk-build]
+    paths-ignore: ['out/**', 'README.md']
 permissions:
   contents: read
 jobs:
@@ -28,3 +29,20 @@ jobs:
           path: ${{ matrix.app }}/app/build/outputs/apk/release/*.apk
           retention-days: 5
           if-no-files-found: error
+  publish:
+    # 서명하지 않은 APK를 이 브랜치의 out/에 넣는다
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add out
+          git commit -m "Add unsigned APKs"
+          git push
