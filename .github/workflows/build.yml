@@ -1,0 +1,30 @@
+name: Build Yeosu VR APKs (unsigned)
+on:
+  push:
+    branches: [yeosu-apk-build]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        app: [ocean, tour]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build release APK without a signature
+        working-directory: ${{ matrix.app }}
+        run: ./gradlew --no-daemon --stacktrace assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-unsigned
+          path: ${{ matrix.app }}/app/build/outputs/apk/release/*.apk
+          retention-days: 5
+          if-no-files-found: error
