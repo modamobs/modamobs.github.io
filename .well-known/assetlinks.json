@@ -1,0 +1,26 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mobs.yeosuocean",
+      "sha256_cert_fingerprints": [
+        "0E:76:CF:6B:81:E0:3B:04:53:E3:FE:6E:D6:B2:3E:11:3C:78:7D:7C:84:9E:81:EF:CC:87:7F:81:21:7E:7D:FF"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mobs.yeosuvr",
+      "sha256_cert_fingerprints": [
+        "0E:76:CF:6B:81:E0:3B:04:53:E3:FE:6E:D6:B2:3E:11:3C:78:7D:7C:84:9E:81:EF:CC:87:7F:81:21:7E:7D:FF"
+      ]
+    }
+  }
+]

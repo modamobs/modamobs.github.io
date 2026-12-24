@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>여수 한 바퀴 VR</title>
+<meta name="description" content="오동도, 해상케이블카, 거북선, 향일암을 3D로 둘러보는 여수 웹 VR 투어">
+<meta name="theme-color" content="#0c2a3e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  @font-face { font-family: "Pretendard"; font-weight: 700; font-display: block;
+    src: url("lib/Pretendard-Bold.subset.woff2") format("woff2"); }
+  html, body { margin: 0; height: 100%; background: #0c2233; }
+  body { font-family: "Pretendard", "Noto Sans KR", sans-serif; font-weight: 700; color: #fff; }
+  #start { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    padding: 16px; box-sizing: border-box; background: rgba(7, 24, 38, .45); }
+  #card { width: min(560px, 100%); box-sizing: border-box; padding: 32px; border-radius: 20px; background: #0c2a3e; text-align: center; }
+  #card h1 { margin: 0 0 10px; font-size: clamp(30px, 7vw, 44px); line-height: 1.2; }
+  #card p { margin: 0 0 22px; font-size: 18px; line-height: 1.6; color: #cfe3ee; word-break: keep-all; }
+  #card button { display: block; width: 100%; min-height: 62px; margin-top: 12px; border: 0; border-radius: 14px;
+    font: inherit; font-size: 22px; cursor: pointer; }
+  #card button:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+  #goVR { background: #ffcf5c; color: #14222c; }
+  #goVR[hidden] { display: none; }
+  #goFlat { background: #1c4b66; color: #fff; }
+  #card small { display: block; margin-top: 18px; font-size: 15px; line-height: 1.5; color: #9fbccb; word-break: keep-all; }
+</style>
+<script src="lib/aframe-v1.7.1.min.js"></script>
+<script src="js/engine.js?v=1"></script>
+<script src="js/models.js?v=1"></script>
+<script src="js/places.js?v=1"></script>
+</head>
+<body>
+<div id="start">
+  <div id="card">
+    <h1>여수 한 바퀴</h1>
+    <p id="lead">장면을 만들고 있어요.</p>
+    <button id="goVR" hidden>VR로 보기</button>
+    <button id="goFlat" disabled>이 화면에서 보기</button>
+    <small>헤드셋에서는 컨트롤러로 가리키고 방아쇠를 당겨요.<br>컴퓨터에서는 끌어서 둘러보고 눌러요.</small>
+  </div>
+</div>
+<a-scene renderer="antialias: true; colorManagement: true; foveationLevel: 1" background="color: #0c2233"
+         xr-mode-ui="XRMode: vr" loading-screen="enabled: false" light="defaultLightsEnabled: false" tour>
+  <a-entity id="rig">
+    <a-entity id="head" camera="near: 0.1; far: 1600; fov: 75" look-controls wasd-controls="enabled: false" position="0 1.6 0"></a-entity>
+    <a-entity id="mouse" cursor="rayOrigin: mouse; mouseCursorStylesEnabled: true" raycaster="objects: .clickable; far: 400"></a-entity>
+    <a-entity id="handR" laser-controls="hand: right; model: false" raycaster="objects: .clickable; far: 400; lineColor: #ffe9a8; lineOpacity: 0.7"></a-entity>
+    <a-entity id="handL" laser-controls="hand: left; model: false" raycaster="objects: .clickable; far: 400; lineColor: #ffe9a8; lineOpacity: 0.7"></a-entity>
+  </a-entity>
+</a-scene>
+<script>
+  // 열리지 않을 때 까닭을 화면에 알려 준다
+  (() => { const say = t => { document.getElementById("lead").textContent = t; };
+    if (!window.AFRAME || !window.Y || !Y.places) return say("파일을 다 받지 못했어요. 인터넷 연결을 확인하고 새로 고쳐 주세요.");
+    if (!document.createElement("canvas").getContext("webgl2")) say("이 브라우저에서는 3D 화면(WebGL)을 쓸 수 없어요. 헤드셋이나 크롬에서 열어 주세요."); })();
+</script>
+<script>
+  // 한 번 열면 인터넷이 끊겨도 다시 열리게 파일을 저장해 둔다
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => 0);
+</script>
+<script src="js/app.js?v=1"></script>
+</body>
+</html>
