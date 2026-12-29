@@ -20,6 +20,13 @@
     err((e.message || '알 수 없는 오류') + (e.lineno ? ' (' + e.lineno + '번째 줄)' : ''));
   }, true);
   window.addEventListener('unhandledrejection', function (e) { err(e.reason && e.reason.message || e.reason); });
+  // 3D 화면을 못 쓰는 PC라면 AI에게 고쳐 달라고 할 일이 아니라고 알려요
+  if (!document.createElement('canvas').getContext('webgl2')) {
+    say('nogl');
+    var no = function () { var d = document.createElement('div'); d.textContent = '이 브라우저에서는 3D 화면(WebGL)이 꺼져 있어요. Chrome으로 열거나 다른 PC를 써 주세요.'; d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0b3c5d;color:#fff;padding:40px;text-align:center;font:24px "Malgun Gothic",sans-serif'; document.body.appendChild(d); };
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', no) : no();
+    return;
+  }
   if (!window.AFRAME) { err('A-Frame을 못 불러왔어요'); return; }
   var ce = console.error; console.error = function () { ce.apply(console, arguments); var s = [].map.call(arguments, function (a) { return a && a.message || a; }).join(' '); if (/Error|not defined|Cannot|Failed/.test(s)) err(s.replace(/%c|color:[^ ]*/g, '')); };
   window.addEventListener('vrk-asset', function (e) { err(e.detail); });

@@ -154,11 +154,11 @@ V.PLAN.forEach(function(f){var l=document.createElement('label');l.htmlFor='p_'+
 $('team').onchange=function(){st.team=+$('team').value;keep()};$('title').oninput=function(){st.title=$('title').value.trim();keep()};$('want').oninput=function(){st.want=$('want').value;keep()};
 if(!relay)$('relayBox').hidden=true;
 var abs=function(p){return new URL(p,location.href).href};
-var link={aframe:function(){return'<script src="'+abs('lib/aframe-v1.7.1.min.js')+'"><\/script>'},env:function(){return'<script src="'+abs('lib/aframe-environment-component.min.js')+'"><\/script>'},helper:function(){return'<script src="'+abs('helper.js')+'"><\/script>'}};
+var link={aframe:function(){return'<script crossorigin="anonymous" src="'+abs('lib/aframe-v1.7.1.min.js')+'"><\/script>'},env:function(){return'<script crossorigin="anonymous" src="'+abs('lib/aframe-environment-component.min.js')+'"><\/script>'},helper:function(){return'<script crossorigin="anonymous" src="'+abs('helper.js')+'"><\/script>'}};
 var libs={};var inl=async function(p){if(!libs[p]){var r=await fetch(p);if(!r.ok)throw Error(p);libs[p]='<script>'+(await r.text()).replace(/<\/script/gi,'<\\/script').replace(/<!--/g,'<\\!--')+'<\/script>'}return libs[p]};
 var meta=function(){return{team:st.team,title:st.title,at:Date.now()}};
 function run(raw,isNew){
-  var code=V.clean(raw),c=V.check(code);errs=[];fix=c.fix||'';live=false;clearTimeout(run.t);
+  var code=V.clean(raw),c=V.check(code);errs=[];run.nogl=false;fix=c.fix||'';live=false;clearTimeout(run.t);
   $('empty').hidden=!!code;if(c.stop){$('fr').removeAttribute('srcdoc');$('empty').hidden=false;return bar(c.msg,'bad',c.fix)}
   if(isNew&&st.code&&st.code!==code&&!V.check(st.code).stop){st.hist.push(st.code);st.hist=st.hist.slice(-8)}
   st.code=code;$('code').value=code;keep();$('back').disabled=!st.hist.length;
@@ -166,6 +166,8 @@ function run(raw,isNew){
   run.t=setTimeout(function(){if(!live)bar('10초가 지나도 화면이 안 나와요. 오류 고치기 글을 AI에게 보내 보세요.','bad',V.fixErr(errs,'화면이 아예 안 나와.'))},10000);
 }
 addEventListener('message',function(e){if(e.source!==$('fr').contentWindow||!e.data||e.data.vrk!==1)return;var d=e.data;
+  if(d.kind==='nogl'){live=true;clearTimeout(run.t);run.nogl=true;return bar('이 PC 브라우저에서 3D 화면이 꺼져 있어요. 코드 문제가 아니에요. Chrome으로 열거나 다른 PC를 써 주세요.','bad')}
+  if(run.nogl)return;
   if(d.kind==='error'){errs.push(String(d.data));bar('오류가 있어요: '+errs[errs.length-1],'bad',V.fixErr(errs,''))}
   if(d.kind==='ready'){live=true;clearTimeout(run.t);if(errs.length)return;var n=d.data;
     if(n.objects>V.MAX)bar('물건이 '+n.objects+'개라 헤드셋에서 느릴 수 있어요.','bad',V.change('물건이 '+n.objects+'개라 헤드셋에서 느려. 모양은 비슷하게 두고 150개보다 적게 줄여 줘.'));
