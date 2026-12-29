@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>여수 VR</title></head><body style="background:#0b3c5d;color:#fff;font:28px sans-serif">
+<script>/* 만들기, 헤드셋, 발표 화면이 함께 쓰는 부분 */
+(function (g) {
+  var V = g.VRK = {}, enc = new TextEncoder(), dec = new TextDecoder();
+  V.MAX = 200;   // 헤드셋이 버거워지기 시작하는 물건 수(어림)
+  /* AI 답에서 HTML만 골라내요 */
+  V.clean = function (raw) {
+    var s = String(raw || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+    var saved = V.fromHtml(s); if (saved) return saved.code;
+    var f = /```[a-zA-Z]*\s*\n([\s\S]*?)(?:\n```|$)/g, m, best = '';
+    while ((m = f.exec(s))) if (/<a-scene|<html/i.test(m[1]) && m[1].length > best.length) best = m[1];
+    if (best) s = best;
+    var a = s.search(/<!doctype html|<html[\s>]/i), b = s.toLowerCase().lastIndexOf('</html>');
+    if (a >= 0) s = s.slice(a, b > a ? b + 7 : undefined);
+    else if (/<a-scene/i.test(s)) {
+      var i = s.search(/<(script|style|a-scene|head|body)[\s>]/i), e = Math.max(s.toLowerCase().lastIndexOf('</a-scene>') + 10, s.toLowerCase().lastIndexOf('<\/script>') + 9);
+      s = '<!DOCTYPE html>\n<html lang="ko">\n<head><meta charset="utf-8"></head>\n<body>\n' + s.slice(i, e) + '\n</body>\n</html>';
+    }
+    return s.trim();
+  };
+  /* 학생이 바로 고칠 수 있는 말로 알려요. stop이면 띄우지 않아요 */
+  V.check = function (code) {
+    if (!code.trim()) return { stop: 1, msg: '코드가 비어 있어요. AI가 준 코드를 복사해서 붙여넣어 주세요.' };
+    var cut = { stop: 1, msg: '코드가 중간에 끊겼어요. 고치기 글을 복사해 AI에게 보내 주세요.', fix: '코드가 중간에 끊겼어. 조금 더 짧게 줄여서, <!DOCTYPE html>부터 </html>까지 처음부터 끝까지 전부 다시 써 줘.' };
+    if (/aframe/i.test(code) && !/<\/html>/i.test(code)) return cut;
+    if (!/<a-scene/i.test(code)) return { stop: 1, msg: /<canvas|three|babylon|unity/i.test(code) ? 'A-Frame 코드가 아니에요. 고치기 글을 복사해 AI에게 보내 주세요.' : 'VR 장면 코드가 안 보여요. AI가 준 코드 칸 전체를 복사했는지 봐 주세요.', fix: '이 코드 말고, A-Frame 1.7.1의 <a-scene>을 쓰는 HTML 파일 하나로 다시 만들어 줘. <!DOCTYPE html>부터 </html>까지 전부 써 줘.' };
+    if (!/<\/a-scene>/i.test(code) || (code.match(/<script/gi) || []).length !== (code.match(/<\/script>/gi) || []).length) return cut;
+    return {};
+  };
+  /* 실행할 수 있는 HTML 만들기. lib: {aframe, env, helper} 는 <script ...> 문자열을 돌려주는 함수 */
+  V.build = function (code, lib, meta) {
+    var env = /aframe-environment|environment\s*=|["']environment["']/i.test(code);
+    var s = code.replace(/<script[^>]*\bsrc\s*=\s*["']?[^"'>]*(aframe(?:-master|-v[\d.]+)?(?:\.min)?\.js|aframe@[^"'>\/]*|\/aframe\/?|aframe-environment-component[^"'>]*)["']?[^>]*>\s*<\/script>/gi, '');
+    var head = '<meta charset="utf-8">' + lib.aframe() + (env ? lib.env() : '') + lib.helper();
+    if (meta) head = V.stamp(code, meta) + '<title>' + V.esc(V.label(meta)) + '</title>' + head;
+    if (/<head[^>]*>/i.test(s)) return s.replace(/<head[^>]*>/i, function (m) { return m + head; });
+    if (/<html[^>]*>/i.test(s)) return s.replace(/<html[^>]*>/i, function (m) { return m + '<head>' + head + '</head>'; });
+    return '<!DOCTYPE html><html lang="ko"><head>' + head + '</head><body>' + s + '</body></html>';
+  };
+  V.esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  V.label = function (m) { return m.team + '조' + (m.title ? ' ' + m.title : ''); };
+  V.fname = function (m, ext) { return (m.team + '조' + (m.title ? '_' + m.title : '')).replace(/[\\\/:*?"<>|\s]+/g, '_').slice(0, 40) + ext; };
+  var b64 = function (u) { var s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
+  var unb64 = function (t) { return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); };
+  /* 저장 파일 안에 원래 코드를 넣어 두어서, 발표 화면과 헤드셋이 다시 꺼내 써요 */
+  V.stamp = function (code, m) { return '<script type="text/vrk">' + b64(enc.encode(JSON.stringify({ v: 1, team: m.team, title: m.title || '', at: m.at || Date.now(), code: code }))) + '<\/script>'; };
+  V.fromHtml = function (s) { var m = /<script type="text\/vrk">([A-Za-z0-9+\/=]+)<\/script>/.exec(s); if (!m) return null; try { return JSON.parse(dec.decode(unb64(m[1]))); } catch (e) { return null; } };
+  /* 그림 파일(PNG) 안에 코드를 넣고 꺼내요. 헤드셋 브라우저는 그림 파일을 가장 잘 받아요 */
+  var T = null, crc = function (u) { if (!T) { T = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; } } var r = -1; for (var i = 0; i < u.length; i++) r = T[(r ^ u[i]) & 255] ^ (r >>> 8); return (r ^ -1) >>> 0; };
+  V.toPng = async function (code, m) {
+    var c = document.createElement('canvas'); c.width = 960; c.height = 540; var x = c.getContext('2d');
+    x.fillStyle = '#0B3C5D'; x.fillRect(0, 0, 960, 540); x.fillStyle = '#FF7A59'; x.fillRect(0, 500, 960, 40);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = 'bold 190px "Malgun Gothic",sans-serif'; x.fillText(m.team + '조', 480, 270); x.font = 'bold 54px "Malgun Gothic",sans-serif'; x.fillText((m.title || 'VR 작품').slice(0, 16), 480, 390);
+    var u = new Uint8Array(await (await new Promise(function (r) { c.toBlob(r, 'image/png'); })).arrayBuffer());
+    var body = enc.encode(JSON.stringify({ v: 1, team: m.team, title: m.title || '', at: m.at || Date.now(), code: code })), ch = new Uint8Array(12 + body.length), dv = new DataView(ch.buffer);
+    dv.setUint32(0, body.length); ch.set(enc.encode('vrMk'), 4); ch.set(body, 8); dv.setUint32(8 + body.length, crc(ch.subarray(4, 8 + body.length)));
+    var end = u.length - 12; return new Blob([u.subarray(0, end), ch, u.subarray(end)], { type: 'image/png' });
+  };
+  V.fromPng = function (u) { var dv = new DataView(u.buffer, u.byteOffset, u.length), p = 8; while (p + 12 <= u.length) { var n = dv.getUint32(p), t = dec.decode(u.subarray(p + 4, p + 8)); if (t === 'vrMk') return JSON.parse(dec.decode(u.subarray(p + 8, p + 8 + n))); p += 12 + n; } return null; };
+  /* 어떤 파일이든 읽어 {team,title,at,code}로 */
+  V.read = async function (file) {
+    var u = new Uint8Array(await file.arrayBuffer()), r = null;
+    if (u[0] === 0x89 && u[1] === 0x50) { r = V.fromPng(u); if (!r) throw Error('작품이 들어 있지 않은 그림이에요'); }
+    else { var s = dec.decode(u); r = V.fromHtml(s); if (!r) { var code = V.clean(s); if (V.check(code).stop) throw Error('VR 작품 파일이 아니에요'); r = { team: 0, title: '', at: file.lastModified || Date.now(), code: code }; } }
+    var m = /(\d{1,2})\s*(?:조|팀)/.exec(file.name.normalize('NFC')); if (!r.team && m) r.team = +m[1];
+    if (!r.title && !r.team) r.title = file.name.replace(/\.[^.]+$/, '');
+    return r;
+  };
+  /* 보내기: Firebase 실시간 데이터베이스의 REST 주소만 써요. 주소가 비어 있으면 이 기능은 숨어요 */
+  V.relay = function (cfg) {
+    var url = cfg && cfg.DB_URL ? cfg.DB_URL.replace(/\/+$/, '') + '/vr/' + cfg.ROOM + '/' : ''; if (!url) return null;
+    return {
+      send: async function (box, w) { var r = await fetch(url + box + '.json?print=silent', { method: 'PUT', body: JSON.stringify({ team: w.team, title: w.title || '', at: Date.now(), code: w.code }) }); if (!r.ok) throw Error('HTTP ' + r.status); },
+      listen: function (box, on, state) {
+        var es = new EventSource(url + box + '.json'), cur = null;
+        es.addEventListener('put', function (e) { var d = JSON.parse(e.data); state(true); if (d.path === '/') cur = d.data; else if (cur) cur[d.path.slice(1)] = d.data; if (cur && cur.code) on(cur); });
+        es.addEventListener('cancel', function () { state(false); es.close(); }); es.onerror = function () { state(false); };
+        return function () { es.close(); };
+      }
+    };
+  };
+  V.save = function (blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 30000); };
+
+  /* 프롬프트 틀 */
+  V.PLAN = [['one', '한 줄 소개', '여수 밤바다에서 소원 등불을 띄우는 VR'], ['place', '장소와 분위기', '밤, 돌산대교가 보이는 바닷가. 조용하고 반짝이는 느낌'], ['see', '눈앞에 보이는 것 3가지', '불 켜진 다리, 떠 있는 등불 5개, 보름달'], ['act', '눌렀을 때 일어나는 일', '등불을 누르면 하늘로 올라가고 소원 문장이 나와요'], ['end', '끝나는 모습', '등불 5개를 모두 띄우면 불꽃놀이가 터져요']];
+  V.RULES = ['HTML 파일 하나로, <!DOCTYPE html>부터 </html>까지 전부 써 줘. 설명은 빼고 코드 칸 하나만 줘.', 'A-Frame 1.7.1만 써 줘. 다른 라이브러리나 인터넷의 사진, 3D 모델, 소리 파일 주소는 쓰지 마.', '물건은 상자, 공, 원기둥, 원뿔 같은 기본 도형을 여러 개 모아서 알아볼 수 있게 만들어 줘. 색을 다양하게 써 줘.', '보는 사람은 (0, 0, 0)에서 -z 방향을 보고 있고 걸어 다니지 않아. 중요한 것은 앞쪽 2~6m, 높이 0.5~3m에 놓아 줘. 바닥은 y=0이야.', '하늘(a-sky)과 바닥을 꼭 넣고, 너무 어둡지 않게 조명을 넣어 줘.', '누를 수 있는 것은 class="clickable"을 붙이고 지름 0.4m보다 크게 해 줘. click 이벤트로 움직이게 해 줘.', '글자는 a-text로, 한국어로 짧게 써 줘. 글자가 물건에 가리지 않게 해 줘.', '카메라, 커서, 컨트롤러 코드는 넣지 마. 실습 도구가 알아서 넣어.', '전체 물건은 150개보다 적게, 그림자는 쓰지 마. 헤드셋이 느려져.'];
+  V.first = function (p) { return '너는 A-Frame으로 웹 VR을 만드는 개발자야. 아래 기획서대로 Meta Quest 2 헤드셋으로 볼 VR 장면을 만들어 줘.\n\n[기획서]\n' + V.PLAN.map(function (f, i) { return (i + 1) + ') ' + f[1] + ': ' + ((p[f[0]] || '').trim() || f[2]); }).join('\n') + '\n\n[꼭 지킬 것]\n' + V.RULES.map(function (r) { return '- ' + r; }).join('\n'); };
+  V.TAIL = '\n나머지는 그대로 두고, 앞에서 말한 [꼭 지킬 것]도 그대로 지켜 줘. 바뀐 부분만 주지 말고 <!DOCTYPE html>부터 </html>까지 전체 코드를 다시 줘.';
+  V.change = function (t) { return '방금 만든 VR에서 이것 하나만 바꿔 줘.\n' + (t.trim() || '[바꾸고 싶은 것 한 가지]') + V.TAIL; };
+  V.fixErr = function (list, t) { return '방금 코드를 실행했더니 문제가 있어.\n' + (list.length ? '화면에 나온 오류:\n' + list.slice(0, 4).map(function (e) { return '- ' + e; }).join('\n') + '\n' : '') + (t && t.trim() ? '내가 본 문제: ' + t.trim() + '\n' : list.length ? '' : '내가 본 문제: [무엇을 했더니 어떻게 됐는지]\n') + '원인을 찾아서 고쳐 줘.' + V.TAIL; };
+  V.withCode = function (msg, code) { return msg + '\n\n[지금 코드]\n```html\n' + code + '\n```'; };
+})(window);
+</script>
+<script>
+/* 저장해 둔 작품으로 이 쪽 전체를 바꿔 써요. 주소가 https라서 헤드셋이 VR을 허락해요. */
+addEventListener('load',function(){setTimeout(function(){
+  var w=null;try{w=JSON.parse(localStorage.getItem('yeosu-vr-work'))}catch(e){}
+  if(!w||!w.code){location.replace('./');return}
+  var s=function(p){return'<script src="'+new URL(p,location.href).href+'"><\/script>'};
+  var html=VRK.build(w.code,{aframe:function(){return s('lib/aframe-v1.7.1.min.js')},env:function(){return s('lib/aframe-environment-component.min.js')},helper:function(){return s('helper.js')+s('enter.js')}},w);
+  document.open();document.write(html);document.close();
+},0)});
+</script></body></html>

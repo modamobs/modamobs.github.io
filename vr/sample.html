@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>여수 밤바다 소원 등불</title>
+  <script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
+  <script>
+    // 등불: 누르면 하늘로 올라가고 소원 문장이 나온다
+    AFRAME.registerComponent('wish-lantern', {
+      schema: {
+        wish: { type: 'string', default: '행복하게 해 주세요' }
+      },
+      init: function () {
+        this.launched = false;
+        this.el.addEventListener('click', () => {
+          if (this.launched) return;
+          this.launched = true;
+
+          const pos = this.el.object3D.position;
+
+          // 둥둥 떠 있는 움직임 멈추기
+          this.el.removeAttribute('animation__float');
+
+          // 하늘로 올라가기
+          this.el.setAttribute('animation__up', {
+            property: 'position',
+            to: (pos.x * 1.5) + ' 9 ' + (pos.z - 4),
+            dur: 7000,
+            easing: 'easeInQuad'
+          });
+
+          // 소원 문장 보여 주기
+          const wishText = document.querySelector('#wishText');
+          wishText.setAttribute('value', this.data.wish);
+
+          this.el.sceneEl.emit('lantern-launched');
+        });
+
+        this.el.addEventListener('mouseenter', () => {
+          if (!this.launched) this.el.object3D.scale.set(1.15, 1.15, 1.15);
+        });
+        this.el.addEventListener('mouseleave', () => {
+          this.el.object3D.scale.set(1, 1, 1);
+        });
+      }
+    });
+
+    // 전체 진행: 5개를 모두 띄우면 불꽃놀이
+    AFRAME.registerComponent('wish-manager', {
+      init: function () {
+        this.count = 0;
+        this.total = 5;
+        this.el.addEventListener('lantern-launched', () => {
+          this.count++;
+          document.querySelector('#countText')
+            .setAttribute('value', '띄운 등불 ' + this.count + ' / ' + this.total);
+          if (this.count === this.total) {
+            setTimeout(() => this.startFireworks(), 3000);
+          }
+        });
+      },
+
+      startFireworks: function () {
+        document.querySelector('#wishText').setAttribute('value', '소원이 모두 이루어질 거예요!');
+        document.querySelector('#countText').setAttribute('value', '여수 밤바다 불꽃놀이');
+
+        const spots = [
+          { x: -4, y: 6, z: -11, color: '#ff5b7f' },
+          { x: 3.5, y: 7, z: -12, color: '#ffd84d' },
+          { x: 0, y: 8, z: -12, color: '#5be0ff' },
+          { x: -2, y: 5.5, z: -10, color: '#9dff6b' },
+          { x: 5, y: 5.5, z: -11, color: '#d48bff' }
+        ];
+        let i = 0;
+        const fire = () => {
+          this.burst(spots[i % spots.length]);
+          i++;
+          if (i < 20) setTimeout(fire, 900);
+        };
+        fire();
+      },
+
+      burst: function (spot) {
+        const group = document.createElement('a-entity');
+        group.setAttribute('position', spot.x + ' ' + spot.y + ' ' + spot.z);
+        this.el.appendChild(group);
+
+        const n = 14;
+        for (let k = 0; k < n; k++) {
+          const angle = (k / n) * Math.PI * 2;
+          const r = k % 2 === 0 ? 2 : 1.2;
+          const x = Math.cos(angle) * r;
+          const y = Math.sin(angle) * r;
+          const spark = document.createElement('a-sphere');
+          spark.setAttribute('radius', 0.09);
+          spark.setAttribute('segments-width', 8);
+          spark.setAttribute('segments-height', 6);
+          spark.setAttribute('material', { shader: 'flat', color: spot.color, transparent: true });
+          spark.setAttribute('animation__move', {
+            property: 'position',
+            from: '0 0 0',
+            to: x + ' ' + y + ' 0',
+            dur: 1100,
+            easing: 'easeOutCubic'
+          });
+          spark.setAttribute('animation__fade', {
+            property: 'material.opacity',
+            from: 1,
+            to: 0,
+            delay: 700,
+            dur: 800,
+            easing: 'linear'
+          });
+          group.appendChild(spark);
+        }
+        setTimeout(() => {
+          if (group.parentNode) group.parentNode.removeChild(group);
+        }, 1700);
+      }
+    });
+
+    // 돌산대교 만들기 (주탑 2개, 상판, 케이블, 불빛)
+    AFRAME.registerComponent('dolsan-bridge', {
+      init: function () {
+        const add = (tag, attrs) => {
+          const e = document.createElement(tag);
+          for (const key in attrs) e.setAttribute(key, attrs[key]);
+          this.el.appendChild(e);
+        };
+
+        // 상판
+        add('a-box', { width: 20, height: 0.25, depth: 0.8, position: '0 1.4 0', color: '#8fa3c7' });
+        add('a-box', { width: 20, height: 0.06, depth: 0.05, position: '0 1.6 0.42', material: 'shader: flat; color: #ffcf5c' });
+
+        // 주탑
+        [-4, 4].forEach((tx) => {
+          add('a-box', { width: 0.3, height: 4.8, depth: 0.3, position: tx + ' 2.4 -0.4', color: '#e8eefc' });
+          add('a-box', { width: 0.3, height: 4.8, depth: 0.3, position: tx + ' 2.4 0.4', color: '#e8eefc' });
+          add('a-box', { width: 0.3, height: 0.25, depth: 1.1, position: tx + ' 4.7 0', color: '#7ad7ff' });
+          add('a-sphere', { radius: 0.15, position: tx + ' 5 0', material: 'shader: flat; color: #ff5555' });
+
+          // 케이블
+          [-3.6, -2.4, -1.2, 1.2, 2.4, 3.6].forEach((dx) => {
+            const h = 3.1;
+            const len = Math.sqrt(dx * dx + h * h);
+            const deg = Math.atan2(dx, h) * 180 / Math.PI;
+            add('a-cylinder', {
+              radius: 0.025,
+              height: len,
+              position: (tx + dx / 2) + ' ' + (1.5 + h / 2) + ' 0.4',
+              rotation: '0 0 ' + deg,
+              material: 'shader: flat; color: #9fd8ff'
+            });
+          });
+        });
+
+        // 다리 불빛
+        const colors = ['#ffe27a', '#ff8ac2', '#7af0ff', '#a6ff8a'];
+        for (let i = 0; i < 14; i++) {
+          add('a-sphere', {
+            radius: 0.1,
+            position: (-9.1 + i * 1.4) + ' 1.2 0.45',
+            material: 'shader: flat; color: ' + colors[i % 4]
+          });
+        }
+      }
+    });
+
+    // 별 만들기
+    AFRAME.registerComponent('star-field', {
+      init: function () {
+        for (let i = 0; i < 25; i++) {
+          const s = document.createElement('a-sphere');
+          s.setAttribute('radius', 0.06 + Math.random() * 0.06);
+          s.setAttribute('segments-width', 6);
+          s.setAttribute('segments-height', 4);
+          s.setAttribute('material', 'shader: flat; color: #ffffff');
+          s.setAttribute('position',
+            (Math.random() * 40 - 20) + ' ' + (9 + Math.random() * 10) + ' ' + (-20 - Math.random() * 5));
+          this.el.appendChild(s);
+        }
+      }
+    });
+  </script>
+</head>
+<body>
+  <a-scene wish-manager>
+    <!-- 하늘과 조명 -->
+    <a-sky color="#16254f"></a-sky>
+    <a-entity light="type: ambient; color: #a9b8e8; intensity: 1.2"></a-entity>
+    <a-entity light="type: directional; color: #fff3d0; intensity: 1.2" position="3 6 2"></a-entity>
+
+    <!-- 바다와 바닷가 -->
+    <a-plane position="0 0 -15" rotation="-90 0 0" width="60" height="26" color="#1f4f86"
+             material="metalness: 0.3; roughness: 0.4"></a-plane>
+    <a-plane position="0 0.01 3" rotation="-90 0 0" width="60" height="11" color="#c9ad7c"></a-plane>
+    <a-box position="0 0.06 -2.4" width="12" height="0.12" depth="0.25" color="#8b6b4a"></a-box>
+
+    <!-- 보름달 -->
+    <a-sphere position="10 10 -17" radius="1.6" material="shader: flat; color: #fff2b8"></a-sphere>
+    <a-sphere position="10 10 -17.5" radius="2.1" material="shader: flat; color: #ffe9a0; opacity: 0.2; transparent: true"></a-sphere>
+
+    <!-- 별 -->
+    <a-entity star-field></a-entity>
+
+    <!-- 돌산대교 -->
+    <a-entity dolsan-bridge position="0 0 -13"></a-entity>
+
+    <!-- 안내 글자 -->
+    <a-text id="titleText" value="여수 밤바다 소원 등불" position="0 3.3 -4.5" align="center" width="7" color="#ffe9a8"></a-text>
+    <a-text id="wishText" value="등불을 눌러 소원을 빌어 보세요" position="0 2.8 -4.5" align="center" width="6" color="#ffffff"></a-text>
+    <a-text id="countText" value="띄운 등불 0 / 5" position="0 0.5 -2.6" align="center" width="4" color="#9fe8ff"></a-text>
+
+    <!-- 등불 5개 -->
+    <a-entity class="clickable" position="-2 1.4 -3.5" wish-lantern="wish: 우리 가족 모두 건강하게 해 주세요"
+              animation__float="property: position; to: -2 1.55 -3.5; dir: alternate; loop: true; dur: 2000; easing: easeInOutSine">
+      <a-cylinder class="clickable" radius="0.25" height="0.5" material="color: #ff9a3c; emissive: #ff7a1c; emissiveIntensity: 0.6"></a-cylinder>
+      <a-cone class="clickable" position="0 0.33 0" radius-bottom="0.27" radius-top="0.1" height="0.16" color="#c0392b"></a-cone>
+      <a-sphere position="0 -0.28 0" radius="0.08" material="shader: flat; color: #fff3a0"></a-sphere>
+    </a-entity>
+
+    <a-entity class="clickable" position="-1 1.8 -4" wish-lantern="wish: 친구들과 오래오래 친하게 지내요"
+              animation__float="property: position; to: -1 1.95 -4; dir: alternate; loop: true; dur: 2300; easing: easeInOutSine">
+      <a-cylinder class="clickable" radius="0.25" height="0.5" material="color: #ff6f91; emissive: #ff4f78; emissiveIntensity: 0.6"></a-cylinder>
+      <a-cone class="clickable" position="0 0.33 0" radius-bottom="0.27" radius-top="0.1" height="0.16" color="#8e44ad"></a-cone>
+      <a-sphere position="0 -0.28 0" radius="0.08" material="shader: flat; color: #fff3a0"></a-sphere>
+    </a-entity>
+
+    <a-entity class="clickable" position="0 1.3 -3.5" wish-lantern="wish: 원하는 꿈을 꼭 이루게 해 주세요"
+              animation__float="property: position; to: 0 1.45 -3.5; dir: alternate; loop: true; dur: 1900; easing: easeInOutSine">
+      <a-cylinder class="clickable" radius="0.25" height="0.5" material="color: #ffd447; emissive: #ffb400; emissiveIntensity: 0.6"></a-cylinder>
+      <a-cone class="clickable" position="0 0.33 0" radius-bottom="0.27" radius-top="0.1" height="0.16" color="#d35400"></a-cone>
+      <a-sphere position="0 -0.28 0" radius="0.08" material="shader: flat; color: #fff3a0"></a-sphere>
+    </a-entity>
+
+    <a-entity class="clickable" position="1 1.8 -4" wish-lantern="wish: 시험을 잘 보게 해 주세요"
+              animation__float="property: position; to: 1 1.95 -4; dir: alternate; loop: true; dur: 2200; easing: easeInOutSine">
+      <a-cylinder class="clickable" radius="0.25" height="0.5" material="color: #6fe3a1; emissive: #2ecc71; emissiveIntensity: 0.6"></a-cylinder>
+      <a-cone class="clickable" position="0 0.33 0" radius-bottom="0.27" radius-top="0.1" height="0.16" color="#16a085"></a-cone>
+      <a-sphere position="0 -0.28 0" radius="0.08" material="shader: flat; color: #fff3a0"></a-sphere>
+    </a-entity>
+
+    <a-entity class="clickable" position="2 1.4 -3.5" wish-lantern="wish: 매일 웃는 날이 되게 해 주세요"
+              animation__float="property: position; to: 2 1.55 -3.5; dir: alternate; loop: true; dur: 2100; easing: easeInOutSine">
+      <a-cylinder class="clickable" radius="0.25" height="0.5" material="color: #6fc3ff; emissive: #2f9bff; emissiveIntensity: 0.6"></a-cylinder>
+      <a-cone class="clickable" position="0 0.33 0" radius-bottom="0.27" radius-top="0.1" height="0.16" color="#2c3e90"></a-cone>
+      <a-sphere position="0 -0.28 0" radius="0.08" material="shader: flat; color: #fff3a0"></a-sphere>
+    </a-entity>
+  </a-scene>
+</body>
+</html>
