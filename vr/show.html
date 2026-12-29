@@ -257,7 +257,7 @@ var W=[],SEEN={},cur=null,db=null,fails=0,got=false; /* W: 받은 작품, SEEN: 
 var tag=function(id){var t=$(id).textContent;return function(){return'<script>'+t+'<\/script>'}},lib={aframe:tag('L-aframe'),env:tag('L-env'),helper:tag('L-helper')};
 /* 새로 고치거나 인터넷이 끊겨도 남게 이 PC에만 저장해요 */
 var store=function(){if(!db)return;try{var o=db.transaction('w','readwrite').objectStore('w');o.put(W,'all');o.put(SEEN,'seen')}catch(e){}};
-var load=new Promise(function(ok){try{var rq=indexedDB.open('yeosu-vr-stage',1);rq.onerror=ok;rq.onblocked=ok;rq.onupgradeneeded=function(){rq.result.createObjectStore('w')};rq.onsuccess=function(){db=rq.result;var o=db.transaction('w').objectStore('w'),g=o.get('all'),n=o.get('seen');n.onsuccess=function(){if(g.result)W=g.result;if(n.result)SEEN=n.result;ok()};n.onerror=ok}}catch(e){ok()}});
+var load=new Promise(function(ok){try{var rq=indexedDB.open('yeosu-vr-stage',1);rq.onerror=ok;rq.onblocked=ok;rq.onupgradeneeded=function(){rq.result.createObjectStore('w')};rq.onsuccess=function(){db=rq.result;var o=db.transaction('w').objectStore('w'),g=o.get('all'),n=o.get('seen');n.onsuccess=function(){if(g.result)W=g.result.filter(function(w){return w.usb||w.team<=TEAMS});if(n.result)SEEN=n.result;ok()};n.onerror=ok}}catch(e){ok()}});
 var name=function(w){return(w.team?w.team+'조 ':'')+(w.title||'')};
 var two=function(n){return(n<10?'0':'')+n};
 var when=function(t){var d=new Date(t),n=new Date();return(d.toDateString()===n.toDateString()?'':(d.getMonth()+1)+'월 '+d.getDate()+'일 ')+two(d.getHours())+':'+two(d.getMinutes())};
