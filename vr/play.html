@@ -72,6 +72,9 @@
     var url = cfg && cfg.DB_URL ? cfg.DB_URL.replace(/\/+$/, '') + '/vr/' + cfg.ROOM + '/' : ''; if (!url) return null;
     return {
       send: async function (box, w) { var r = await fetch(url + box + '.json?print=silent', { method: 'PUT', body: JSON.stringify({ team: w.team, title: w.title || '', at: Date.now(), code: w.code }) }); if (!r.ok) throw Error('HTTP ' + r.status); },
+      /* 보낸 시각만 먼저 보고, 바뀐 조만 작품을 받아요 */
+      peek: async function (box) { var r = await fetch(url + box + '/at.json', { cache: 'no-store' }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); },
+      get: async function (box) { var r = await fetch(url + box + '.json', { cache: 'no-store' }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); },
       listen: function (box, on, state) {
         var es = new EventSource(url + box + '.json'), cur = null;
         es.addEventListener('put', function (e) { var d = JSON.parse(e.data); state(true); if (d.path === '/') cur = d.data; else if (cur) cur[d.path.slice(1)] = d.data; if (cur && cur.code) on(cur); });

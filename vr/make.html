@@ -18,6 +18,8 @@ button,.btn{font:inherit;font-weight:bold;border:1px solid #1c7484;background:#f
 button.go{background:#0b3c5d;border-color:#0b3c5d;color:#fff}button:disabled{opacity:.45;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .hint{font-size:14px;color:#42545f;margin:6px 0}
+#sent{border-radius:6px;padding:10px 12px;font-weight:bold;margin:10px 0 0;font-size:15px}#sent.ok{background:#1c6a4a;color:#fff}#sent.old{background:#ffe6b0;color:#3d2c00}#sent.no{background:#8c2f1b;color:#fff}
+details{margin-top:18px;border-top:1px solid #dbe6ea;padding-top:12px}summary{cursor:pointer;font-size:14px;color:#42545f}details button{font-size:14px;padding:7px 12px}
 main{display:grid;grid-template-rows:auto 1fr;min-width:0;background:#16232e}
 #bar{padding:12px 18px;color:#fff;min-height:56px;font-size:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 #bar.bad{background:#8c2f1b}#bar.good{background:#1c6a4a}#bar button{padding:6px 12px}
@@ -40,11 +42,13 @@ main{display:grid;grid-template-rows:auto 1fr;min-width:0;background:#16232e}
 <textarea id="want" aria-label="바꾸고 싶은 것" placeholder="예: 등불이 더 천천히 올라가게 해 줘"></textarea>
 <div class="row"><button class="go" id="cpChange">바꾸기 글 복사</button><button id="cpFix">오류 고치기 글 복사</button></div>
 <label style="font-weight:normal"><input type="checkbox" id="withCode" style="width:auto;margin-right:6px">새 채팅에 보낼 때: 지금 코드도 함께 복사</label></section>
-<section><h2>4. 헤드셋으로 보기</h2>
-<div id="relayBox"><div class="row"><button class="go" id="send">헤드셋으로 보내기</button></div><p class="hint">헤드셋에서 우리 조 번호를 고르고 기다리면 작품이 도착해요.</p></div>
-<div class="row"><button id="png">헤드셋용 그림 파일 저장</button></div><p class="hint" id="pngHint">케이블로 옮길 때 써요.</p></section>
-<section><h2>5. 제출 파일 저장</h2>
-<div class="row"><button class="go" id="save">제출 파일 저장</button></div><p class="hint" id="saveHint">저장된 파일 하나를 Zoom 채팅으로 보내요.</p></section>
+<section id="relayBox"><h2>4. 보내기</h2>
+<div class="row"><button class="go" id="send">헤드셋으로 보내고 제출하기</button></div>
+<p class="hint">우리 조 헤드셋과 앞 발표 화면에 함께 도착해요. 고칠 때마다 다시 보내세요. 마지막에 보낸 작품으로 발표해요.</p>
+<div id="sent" role="status" hidden></div></section>
+<details id="spare"><summary>인터넷이 안 될 때 (예비)</summary>
+<p class="hint" id="saveHint">제출: 파일을 저장해 USB로 선생님께 내요.</p><div class="row"><button id="save">제출 파일 저장</button></div>
+<p class="hint" id="pngHint">헤드셋: 그림 파일을 케이블로 옮겨요.</p><div class="row"><button id="png">헤드셋용 그림 파일 저장</button></div></details>
 </aside>
 <main><div id="bar" role="status"></div><div id="view"><iframe id="fr" title="내 VR 미리보기" sandbox="allow-scripts allow-pointer-lock" allow="autoplay; fullscreen"></iframe><div id="empty"><div>코드를 붙여넣으면 여기에 VR이 나와요.</div><button id="sample2">견본 먼저 보기</button></div></div></main>
 <div id="toast" hidden role="status"></div>
@@ -120,6 +124,9 @@ main{display:grid;grid-template-rows:auto 1fr;min-width:0;background:#16232e}
     var url = cfg && cfg.DB_URL ? cfg.DB_URL.replace(/\/+$/, '') + '/vr/' + cfg.ROOM + '/' : ''; if (!url) return null;
     return {
       send: async function (box, w) { var r = await fetch(url + box + '.json?print=silent', { method: 'PUT', body: JSON.stringify({ team: w.team, title: w.title || '', at: Date.now(), code: w.code }) }); if (!r.ok) throw Error('HTTP ' + r.status); },
+      /* 보낸 시각만 먼저 보고, 바뀐 조만 작품을 받아요 */
+      peek: async function (box) { var r = await fetch(url + box + '/at.json', { cache: 'no-store' }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); },
+      get: async function (box) { var r = await fetch(url + box + '.json', { cache: 'no-store' }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); },
       listen: function (box, on, state) {
         var es = new EventSource(url + box + '.json'), cur = null;
         es.addEventListener('put', function (e) { var d = JSON.parse(e.data); state(true); if (d.path === '/') cur = d.data; else if (cur) cur[d.path.slice(1)] = d.data; if (cur && cur.code) on(cur); });
@@ -153,8 +160,10 @@ async function copy(t){try{await navigator.clipboard.writeText(t)}catch(e){var a
 $('team').innerHTML='<option value="0">고르기</option>'+Array.from({length:cfg.TEAMS||10},function(_,i){return'<option value="'+(i+1)+'">'+(i+1)+'조</option>'}).join('');
 $('team').value=st.team;$('title').value=st.title;$('want').value=st.want;$('code').value=st.code;$('ai').href=cfg.AI_URL||'https://gemini.google.com/app';if(cfg.AI_NAME)$('ai').textContent=cfg.AI_NAME+' 열기';
 V.PLAN.forEach(function(f){var l=document.createElement('label');l.htmlFor='p_'+f[0];l.textContent=f[1];var i=document.createElement('input');i.id='p_'+f[0];i.maxLength=120;i.placeholder='예: '+f[2];i.value=st.plan[f[0]]||'';i.oninput=function(){st.plan[f[0]]=i.value;keep()};$('plan').append(l,i)});
-$('team').onchange=function(){st.team=+$('team').value;keep()};$('title').oninput=function(){st.title=$('title').value.trim();keep()};$('want').oninput=function(){st.want=$('want').value;keep()};
-if(!relay)$('relayBox').hidden=true;
+$('team').onchange=function(){st.team=+$('team').value;keep();sent()};$('title').oninput=function(){st.title=$('title').value.trim();keep();sent()};$('want').oninput=function(){st.want=$('want').value;keep()};
+if(!relay){$('relayBox').hidden=true;$('spare').open=true}
+/* 보낸 것과 지금 것이 다르면 다시 보내라고 알려요 */
+var sent=function(fail){var b=$('sent'),s=st.sent;if(fail){b.hidden=false;b.className='no';b.textContent='못 보냈어요. 다시 눌러 주세요. 계속 안 되면 아래 예비 파일을 USB로 내요.';return}if(!s){b.hidden=true;return}b.hidden=false;var same=s.team===st.team&&s.title===st.title&&s.code===st.code,d=new Date(s.at),t=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);b.className=same?'ok':'old';b.textContent=same?s.team+'조'+(s.title?' '+s.title:'')+', '+t+'에 보냈어요. 제출도 됐어요.':'보낸 뒤에 바뀐 것이 있어요. 다시 보내야 새 작품으로 발표해요.'};
 var abs=function(p){return new URL(p,location.href).href};
 var link={aframe:function(){return'<script crossorigin="anonymous" src="'+abs('lib/aframe-v1.7.1.min.js')+'"><\/script>'},env:function(){return'<script crossorigin="anonymous" src="'+abs('lib/aframe-environment-component.min.js')+'"><\/script>'},helper:function(){return'<script crossorigin="anonymous" src="'+abs('helper.js')+'"><\/script>'}};
 var libs={};var inl=async function(p){if(!libs[p]){var r=await fetch(p);if(!r.ok)throw Error(p);libs[p]='<script>'+(await r.text()).replace(/<\/script/gi,'<\\/script').replace(/<!--/g,'<\\!--')+'<\/script>'}return libs[p]};
@@ -163,7 +172,7 @@ function run(raw,isNew){
   var code=V.clean(raw),c=V.check(code);errs=[];run.nogl=false;fix=c.fix||'';live=false;clearTimeout(run.t);
   $('empty').hidden=!!code;if(c.stop){$('fr').removeAttribute('srcdoc');$('empty').hidden=false;return bar(c.msg,'bad',c.fix)}
   if(isNew&&st.code&&st.code!==code&&!V.check(st.code).stop){st.hist.push(st.code);st.hist=st.hist.slice(-8)}
-  st.code=code;$('code').value=code;keep();$('back').disabled=!st.hist.length;
+  st.code=code;$('code').value=code;keep();sent();$('back').disabled=!st.hist.length;
   bar('불러오는 중이에요.');$('fr').srcdoc=V.build(code,link);
   run.t=setTimeout(function(){if(!live)bar('10초가 지나도 화면이 안 나와요. 오류 고치기 글을 AI에게 보내 보세요.','bad',V.fixErr(errs,'화면이 아예 안 나와.'))},10000);
 }
@@ -183,10 +192,12 @@ $('cpFirst').onclick=function(){var miss=V.PLAN.filter(function(f){return!(st.pl
 var wrap=function(t){return $('withCode').checked&&st.code?V.withCode(t,st.code):t};
 $('cpChange').onclick=function(){copy(wrap(V.change(st.want)))};$('cpFix').onclick=function(){copy(wrap(V.fixErr(errs,st.want)))};
 var okay=function(){if(!st.team){toast('먼저 맨 위에서 조를 골라 주세요.');$('team').focus();return false}if(V.check(st.code).stop){toast('먼저 VR 코드를 붙여넣어 주세요.');return false}return true};
-$('send').onclick=async function(){if(!okay())return;$('send').disabled=true;try{await relay.send('t'+st.team,{team:st.team,title:st.title,code:st.code});toast('보냈어요. 헤드셋을 써 보세요.')}catch(e){toast('못 보냈어요. 한 번 더 누르거나 그림 파일로 옮겨 주세요.')}$('send').disabled=false};
+$('send').onclick=async function(){if(!okay())return;var s={team:st.team,title:st.title,code:st.code},b=$('send').textContent;$('send').disabled=true;$('send').textContent='보내는 중이에요';try{await relay.send('t'+s.team,s);s.at=Date.now();st.sent=s;keep();sent()}catch(e){sent(true)}$('send').textContent=b;$('send').disabled=false};
 $('png').onclick=async function(){if(!okay())return;var n=V.fname(meta(),'.png');V.save(await V.toPng(st.code,meta()),n);$('pngHint').textContent='다운로드 폴더에 '+n+' 저장. 헤드셋의 Download 폴더로 복사하세요.'};
-$('save').onclick=async function(){if(!okay())return;try{var m=meta(),env=await inl('lib/aframe-environment-component.min.js'),af=await inl('lib/aframe-v1.7.1.min.js'),h=await inl('helper.js');var n=V.fname(m,'.html');V.save(new Blob([V.build(st.code,{aframe:function(){return af},env:function(){return env},helper:function(){return h}},m)],{type:'text/html'}),n);$('saveHint').textContent='다운로드 폴더에 '+n+' 저장. 이 파일을 Zoom 채팅으로 보내세요.'}catch(e){toast('저장하지 못했어요. 인터넷을 확인해 주세요.')}};
-$('back').disabled=!st.hist.length;
+$('save').onclick=async function(){if(!okay())return;try{var m=meta(),env=await inl('lib/aframe-environment-component.min.js'),af=await inl('lib/aframe-v1.7.1.min.js'),h=await inl('helper.js');var n=V.fname(m,'.html');V.save(new Blob([V.build(st.code,{aframe:function(){return af},env:function(){return env},helper:function(){return h}},m)],{type:'text/html'}),n);$('saveHint').textContent='다운로드 폴더에 '+n+' 저장. 이 파일을 USB로 선생님께 내세요.'}catch(e){toast('저장하지 못했어요. 헤드셋용 그림 파일을 저장해서 내 주세요.')}};
+$('back').disabled=!st.hist.length;sent();
+/* 예비 저장은 인터넷이 끊긴 뒤에도 되게 미리 받아 둬요 */
+setTimeout(function(){['lib/aframe-v1.7.1.min.js','lib/aframe-environment-component.min.js','helper.js'].forEach(function(p){inl(p).catch(function(){})})},3000);
 if(st.code)run(st.code,false);else bar('왼쪽 1번부터 차례로 해 보세요.');
 })();
 </script></body></html>
