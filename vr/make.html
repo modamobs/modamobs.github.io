@@ -14,6 +14,7 @@ input::placeholder,textarea::placeholder{color:#5b6c78}
 textarea{resize:vertical;min-height:88px}#code{font-family:Consolas,monospace;font-size:13px;min-height:120px}
 :focus-visible{outline:3px solid #1c8c9e;outline-offset:1px}
 button,.btn{font:inherit;font-weight:bold;border:1px solid #1c7484;background:#fff;color:#14606e;border-radius:6px;padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+.hint a{color:#14606e}
 button.go{background:#0b3c5d;border-color:#0b3c5d;color:#fff}button:disabled{opacity:.45;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .hint{font-size:14px;color:#42545f;margin:6px 0}
@@ -27,6 +28,7 @@ main{display:grid;grid-template-rows:auto 1fr;min-width:0;background:#16232e}
 </style></head><body>
 <aside>
 <h1>여수 VR 만들기</h1>
+<p class="hint" style="margin:-6px 0 12px">VR 체험하기: <a href="https://modamobs.github.io/yeosu-vr/" target="_blank" rel="noopener">여수 투어</a>, <a href="https://modamobs.github.io/yeosu-ocean/" target="_blank" rel="noopener">바다 쓰레기 줍기</a></p>
 <div class="team"><div><label for="team" style="margin-top:0">조</label><select id="team"></select></div><div style="flex:1"><label for="title" style="margin-top:0">작품 이름</label><input id="title" maxlength="20" placeholder="예: 소원 등불"></div></div>
 <p class="hint">이름, 전화번호 같은 개인정보는 쓰지 마세요.</p>
 <section><h2>1. 기획서 5칸 채우기</h2><div id="plan"></div>

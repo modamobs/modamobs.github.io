@@ -9,11 +9,13 @@ button:hover,.pick:hover{background:#1c7484}
 #go{background:#ff7a59;border-color:#ff7a59;color:#16232e;font-size:40px;min-height:130px;padding:20px 60px}#go:hover{background:#ffa58d}
 .g{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin:20px 0}.row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:34px}
 input[type=file]{position:absolute;opacity:0;pointer-events:none}
+.pick{text-decoration:none}#C{border-top:2px solid #4f7f9b;margin-top:34px;padding-top:18px}#C .row{margin-top:12px}#C .pick{min-width:280px}
 #msg{min-height:34px;color:#ffd9ce}
 </style></head><body><div>
 <div id="A"><h1>몇 조인가요?</h1><div class="g" id="g"></div><div class="row"><button id="st">발표용</button></div></div>
 <div id="B" hidden><h1 id="h"></h1><p id="s"></p><p><button id="go" hidden>작품 열기</button></p><p id="msg" role="status"></p>
 <div class="row"><label class="pick" for="f">그림 파일로 열기</label><input id="f" type="file" accept="image/png,.png,.html,text/html"><button id="ch">조 바꾸기</button></div></div>
+<div id="C"><p>VR 체험하기</p><div class="row"><a class="pick" id="tour" href="https://modamobs.github.io/yeosu-vr/">여수 투어</a><a class="pick" id="ocean" href="https://modamobs.github.io/yeosu-ocean/">바다 쓰레기 줍기</a></div></div>
 </div>
 <script>/* 만들기, 헤드셋, 발표 화면이 함께 쓰는 부분 */
 (function (g) {
@@ -123,6 +125,7 @@ function pick(b,silent){if(stop)stop();if(box!==null&&b!==box||!silent&&ls(K)!==
 $('ch').onclick=function(){if(stop)stop();stop=null;box=null;ls(K,null);ls(WK,null);work=null;$('A').hidden=false;$('B').hidden=true};
 $('go').onclick=function(){if(work)location.href='play.html'};
 $('f').onchange=async function(){var f=$('f').files[0];if(!f)return;$('msg').textContent='파일을 읽는 중이에요.';try{var w=await V.read(f);show(w);$('msg').textContent='파일을 열었어요.'}catch(e){$('msg').textContent='이 파일은 못 열어요. '+(e&&e.message||'')}$('f').value=''};
+addEventListener('pageshow',function(e){if(e.persisted)location.reload()});
 var b=ls(K);if(b)pick(b,true);
 })();
 </script></body></html>
