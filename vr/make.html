@@ -152,6 +152,7 @@ main{display:grid;grid-template-rows:auto 1fr;min-width:0;background:#16232e}
 (function(){
 var $=function(i){return document.getElementById(i)},V=VRK,cfg=window.VRK_CONFIG||{},relay=V.relay(cfg),KEY='yeosu-vr-make';
 var st={team:0,title:'',plan:{},code:'',want:'',hist:[]};try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(!(st.team>=1&&st.team<=(cfg.TEAMS||10)))st.team=0; /* 없어진 조 번호를 골라 둔 브라우저 */
 var errs=[],fix='',live=false,tm;
 var keep=function(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){st.hist=st.hist.slice(-2);try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e2){}}};
 var toast=function(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(function(){$('toast').hidden=true},3500)};

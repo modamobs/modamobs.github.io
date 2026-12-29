@@ -129,6 +129,7 @@ $('ch').onclick=function(){if(stop)stop();stop=null;box=null;ls(K,null);ls(WK,nu
 $('go').onclick=function(){if(work)location.href='play.html'};
 $('f').onchange=async function(){var f=$('f').files[0];if(!f)return;$('msg').textContent='파일을 읽는 중이에요.';try{var w=await V.read(f);show(w);$('msg').textContent='파일을 열었어요.'}catch(e){$('msg').textContent='이 파일은 못 열어요. '+(e&&e.message||'')}$('f').value=''};
 addEventListener('pageshow',function(e){if(e.persisted)location.reload()});
-var b=ls(K);if(b)pick(b,true);
+var b=ls(K),n=+String(b||'').slice(1);if(b&&b!=='stage'&&!(n>=1&&n<=(cfg.TEAMS||10))){ls(K,null);ls(WK,null);b=null} /* 없어진 조 번호 */
+if(b)pick(b,true);
 })();
 </script></body></html>

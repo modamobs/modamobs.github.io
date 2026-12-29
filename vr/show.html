@@ -126,7 +126,7 @@ input[type=file]{display:none}
 </script>
 <script>// 여기만 고치면 돼요.
 window.VRK_CONFIG = {
-  TEAMS: 10,                 // 조 개수
+  TEAMS: 5,                  // 조 개수
   ROOM: 'yeosu0105',         // 수업 이름 (영어와 숫자만)
   AI_NAME: 'Gemini',
   AI_URL: 'https://gemini.google.com/app',
@@ -270,7 +270,7 @@ function row(team,w){var li=document.createElement('li'),b=document.createElemen
   s.append(i,btn('그림 저장',async function(){V.save(await V.toPng(w.code,w),V.fname(w,'.png'))},name(w)+' 그림 저장'),btn('빼기',function(){W.splice(W.indexOf(w),1);store();draw()},name(w)+' 빼기'));
   li.append(btn('발표',function(){open(w)},name(w)+' 발표'));return li}
 function draw(){sort();var L=$('list');L.textContent='';var rows=[];for(var n=1;n<=TEAMS;n++)rows.push(row(n,W[find(n)]));W.forEach(function(w){if(!w.team||w.team>TEAMS)rows.push(row(w.team,w))});rows.forEach(function(r){L.appendChild(r)});
-  L.style.gridTemplateRows='repeat('+Math.ceil(rows.length/2)+',auto)';$('start').disabled=!W.length;$('start').textContent=W.some(function(w){return w.done})&&W.some(function(w){return!w.done})?'이어서 발표':'첫 팀부터 발표';nav();net()}
+  var one=rows.length<7;L.style.gridTemplateColumns=one?'1fr':'';L.style.gridTemplateRows='repeat('+(one?rows.length:Math.ceil(rows.length/2))+',auto)';$('start').disabled=!W.length;$('start').textContent=W.some(function(w){return w.done})&&W.some(function(w){return!w.done})?'이어서 발표':'첫 팀부터 발표';nav();net()}
 function net(state){if(state)net.s=state;var e=$('net'),n=0;for(var i=1;i<=TEAMS;i++)if(find(i)>=0)n++;var c=TEAMS+'개 조 중 '+n+'개 조가 냈어요.';e.className=net.s&&net.s!=='ok'?'bad':'';
   e.textContent=!relay?c:net.s==='ok'?c+' 새로 보내면 저절로 나와요.':net.s==='shut'?c+' 작품을 받는 기간이 끝났어요. USB 파일은 넣을 수 있어요.':net.s==='off'?c+' 인터넷이 끊겨 새 작품을 못 받고 있어요. 이미 받은 작품은 그대로 발표할 수 있어요.':'보낸 작품을 확인하는 중이에요.'}
 /* 인터넷으로 모으기: 몇 초마다 확인해요 */
