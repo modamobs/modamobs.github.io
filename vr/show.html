@@ -335,8 +335,9 @@ function net(state){if(state)net.s=state;var e=$('net'),n=0;for(var i=1;i<=TEAMS
   e.textContent=!relay?c:net.s==='ok'?c+' 새로 보내면 저절로 나와요.':net.s==='shut'?c+' 작품을 받는 기간이 끝났어요. USB 파일은 넣을 수 있어요.':net.s==='off'?c+' 인터넷이 끊겨 새 작품을 못 받고 있어요. 이미 받은 작품은 그대로 발표할 수 있어요.':'보낸 작품을 확인하는 중이에요.'}
 /* 인터넷으로 모으기: 몇 초마다 확인해요 */
 async function poll(){if(!relay||poll.on)return;poll.on=true;clearTimeout(poll.t);var bad=0,shut=0,ch=false,js=[];
-  for(var n=1;n<=TEAMS;n++)js.push((async function(n){try{var at=await relay.peek('t'+n);if(typeof at!=='number'||SEEN[n]===at)return;var d=await relay.get('t'+n);if(!d||typeof d.code!=='string'||!d.code)return;
-      var w={team:n,title:String(d.title||'').slice(0,40),at:+d.at||Date.now(),plan:V.plan5(d.plan),code:d.code},j=find(n),first=!SEEN[n];SEEN[n]=d.at;ch=true;
+  for(var n=1;n<=TEAMS;n++)js.push((async function(n){try{var at=await relay.peek('t'+n);var q=W[find(n)];if(typeof at!=='number'||SEEN[n]===at&&!(q&&q.at===at&&!q.usb&&!q.v))return; /* v가 없으면 기획서를 모르던 예전 화면이 받은 것이라 한 번 다시 받아요 */
+      var d=await relay.get('t'+n);if(!d||typeof d.code!=='string'||!d.code)return;
+      var w={team:n,title:String(d.title||'').slice(0,40),at:+d.at||Date.now(),plan:V.plan5(d.plan),code:d.code,v:2},j=find(n),first=!SEEN[n];SEEN[n]=d.at;ch=true;
       if(j<0)W.push(w);else if(!(first&&W[j].usb&&W[j].at>w.at)){w.done=W[j].done;W[j]=w}
     }catch(e){bad++;if(/HTTP 40[13]/.test(e.message))shut++}})(n));
   await Promise.all(js);fails=bad?fails+1:0;if(ch)store();net.s=shut?'shut':!bad?'ok':fails>1||!got?'off':net.s;if(!bad)got=true;if(ch)draw();else net();poll.on=false;poll.t=setTimeout(poll,shut?60000:4000)}
