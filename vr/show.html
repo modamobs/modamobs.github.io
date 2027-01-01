@@ -6,7 +6,7 @@ html,body{height:100%}body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic
 button{font:inherit;font-weight:bold;border:2px solid #fff;background:transparent;color:#fff;border-radius:8px;padding:10px 18px;cursor:pointer}button:hover{background:#1c7484}button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:4px solid #f2b134;outline-offset:2px}
 #home{max-width:1320px;margin:0 auto;padding:26px 36px 40px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}h1{font-size:38px;margin:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}h1{font-size:38px;margin:0}.acts{display:flex;gap:12px}
 .go{background:#ff7a59;border-color:#ff7a59;color:#16232e}.go:hover{background:#ffa58d}
 #net{margin:10px 0 0;color:#cfe2ea;font-size:18px}#net.bad{color:#ffe1a6}
 #list{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-auto-flow:column;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:44px}
@@ -23,7 +23,7 @@ body.drag{box-shadow:inset 0 0 0 8px #f2b134}
 .usb{margin:20px 0 0;font-size:17px;color:#cfe2ea;display:flex;gap:14px;align-items:center;flex-wrap:wrap}.usb button{font-size:16px;padding:7px 13px;border-width:1px}
 input[type=file]{display:none}
 </style></head><body>
-<div id="home"><div class="top"><h1>여수 VR 발표</h1><button class="go" id="start" disabled>첫 팀부터 발표</button></div>
+<div id="home"><div class="top"><h1>여수 VR 발표</h1><div class="acts"><button id="all" disabled>모두 저장</button><button class="go" id="start" disabled>첫 팀부터 발표</button></div></div>
 <p id="net" role="status"></p><div id="msg" role="status"></div><ul id="list"></ul>
 <p class="usb"><button id="pickB">USB로 받은 파일 넣기</button><span>인터넷이 안 될 때만 써요. 파일을 이 화면에 끌어다 놓아도 돼요.</span></p>
 <input id="f" type="file" multiple accept=".html,.htm,.png,.txt"></div>
@@ -73,16 +73,19 @@ input[type=file]{display:none}
   var b64 = function (u) { var s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
   var unb64 = function (t) { return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); };
   /* 저장 파일 안에 원래 코드를 넣어 두어서, 발표 화면과 헤드셋이 다시 꺼내 써요 */
-  V.stamp = function (code, m) { return '<script type="text/vrk">' + b64(enc.encode(JSON.stringify({ v: 1, team: m.team, title: m.title || '', at: m.at || Date.now(), code: code }))) + '<\/script>'; };
+  V.stamp = function (code, m) { return '<script type="text/vrk">' + b64(enc.encode(JSON.stringify({ v: 1, team: m.team, title: m.title || '', at: m.at || Date.now(), plan: m.plan, code: code }))) + '<\/script>'; };
   V.fromHtml = function (s) { var m = /<script type="text\/vrk">([A-Za-z0-9+\/=]+)<\/script>/.exec(s); if (!m) return null; try { return JSON.parse(dec.decode(unb64(m[1]))); } catch (e) { return null; } };
   /* 그림 파일(PNG) 안에 코드를 넣고 꺼내요. 헤드셋 브라우저는 그림 파일을 가장 잘 받아요 */
   var T = null, crc = function (u) { if (!T) { T = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; } } var r = -1; for (var i = 0; i < u.length; i++) r = T[(r ^ u[i]) & 255] ^ (r >>> 8); return (r ^ -1) >>> 0; };
+  V.crc = crc;
+  /* 기획서 5칸만 골라요. 다 비어 있으면 없는 것으로 봐요 */
+  V.plan5 = function (p) { var o = {}, n = 0; if (p && typeof p === 'object') V.PLAN.forEach(function (f) { var t = typeof p[f[0]] === 'string' ? p[f[0]].trim().slice(0, 200) : ''; if (t) { o[f[0]] = t; n++; } }); return n ? o : undefined; };
   V.toPng = async function (code, m) {
     var c = document.createElement('canvas'); c.width = 960; c.height = 540; var x = c.getContext('2d');
     x.fillStyle = '#0B3C5D'; x.fillRect(0, 0, 960, 540); x.fillStyle = '#FF7A59'; x.fillRect(0, 500, 960, 40);
     x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = 'bold 190px "Malgun Gothic",sans-serif'; x.fillText(m.team + '조', 480, 270); x.font = 'bold 54px "Malgun Gothic",sans-serif'; x.fillText((m.title || 'VR 작품').slice(0, 16), 480, 390);
     var u = new Uint8Array(await (await new Promise(function (r) { c.toBlob(r, 'image/png'); })).arrayBuffer());
-    var body = enc.encode(JSON.stringify({ v: 1, team: m.team, title: m.title || '', at: m.at || Date.now(), code: code })), ch = new Uint8Array(12 + body.length), dv = new DataView(ch.buffer);
+    var body = enc.encode(JSON.stringify({ v: 1, team: m.team, title: m.title || '', at: m.at || Date.now(), plan: m.plan, code: code })), ch = new Uint8Array(12 + body.length), dv = new DataView(ch.buffer);
     dv.setUint32(0, body.length); ch.set(enc.encode('vrMk'), 4); ch.set(body, 8); dv.setUint32(8 + body.length, crc(ch.subarray(4, 8 + body.length)));
     var end = u.length - 12; return new Blob([u.subarray(0, end), ch, u.subarray(end)], { type: 'image/png' });
   };
@@ -100,7 +103,7 @@ input[type=file]{display:none}
   V.relay = function (cfg) {
     var url = cfg && cfg.DB_URL ? cfg.DB_URL.replace(/\/+$/, '') + '/vr/' + cfg.ROOM + '/' : ''; if (!url) return null;
     return {
-      send: async function (box, w) { var r = await fetch(url + box + '.json?print=silent', { method: 'PUT', body: JSON.stringify({ team: w.team, title: w.title || '', at: Date.now(), code: w.code }) }); if (!r.ok) throw Error('HTTP ' + r.status); },
+      send: async function (box, w) { var r = await fetch(url + box + '.json?print=silent', { method: 'PUT', body: JSON.stringify({ team: w.team, title: w.title || '', at: Date.now(), plan: w.plan, code: w.code }) }); if (!r.ok) throw Error('HTTP ' + r.status); },
       /* 보낸 시각만 먼저 보고, 바뀐 조만 작품을 받아요 */
       peek: async function (box) { var r = await fetch(url + box + '/at.json', { cache: 'no-store' }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); },
       get: async function (box) { var r = await fetch(url + box + '.json', { cache: 'no-store' }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); },
@@ -122,6 +125,58 @@ input[type=file]{display:none}
   V.change = function (t) { return '방금 만든 VR에서 이것 하나만 바꿔 줘.\n' + (t.trim() || '[바꾸고 싶은 것 한 가지]') + V.TAIL; };
   V.fixErr = function (list, t) { return '방금 코드를 실행했더니 문제가 있어.\n' + (list.length ? '화면에 나온 오류:\n' + list.slice(0, 4).map(function (e) { return '- ' + e; }).join('\n') + '\n' : '') + (t && t.trim() ? '내가 본 문제: ' + t.trim() + '\n' : list.length ? '' : '내가 본 문제: [무엇을 했더니 어떻게 됐는지]\n') + '원인을 찾아서 고쳐 줘.' + V.TAIL; };
   V.withCode = function (msg, code) { return msg + '\n\n[지금 코드]\n```html\n' + code + '\n```'; };
+})(window);
+</script>
+<script>/* 발표 화면의 '모두 저장': 작품 html과 기획서 모음(docx)을 ZIP 하나로 묶어요 */
+(function (g) {
+  var V = g.VRK, enc = new TextEncoder();
+  var pack = async function (u) {
+    if (!g.CompressionStream) return null;
+    try { return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); } catch (e) { return null; }
+  };
+  /* files: [이름, 글자 또는 Uint8Array] 목록. 이름은 UTF-8로 적어서 윈도에서도 한글이 안 깨져요 */
+  V.zip = async function (files, type) {
+    var out = [], dir = [], pos = 0, n = new Date(), time = n.getHours() << 11 | n.getMinutes() << 5 | n.getSeconds() >> 1, date = (n.getFullYear() - 1980) << 9 | (n.getMonth() + 1) << 5 | n.getDate();
+    for (var i = 0; i < files.length; i++) {
+      var nm = enc.encode(files[i][0]), u = typeof files[i][1] === 'string' ? enc.encode(files[i][1]) : files[i][1], z = await pack(u), m = z && z.length < u.length ? 8 : 0, b = m ? z : u, h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46)), crc = V.crc(u);
+      h.setUint32(0, 0x504b0304); c.setUint32(0, 0x504b0102); c.setUint16(4, 20, true);
+      [[h, 4], [c, 6]].forEach(function (p) { var d = p[0], o = p[1]; [20, 0x800, m, time, date].forEach(function (v, k) { d.setUint16(o + k * 2, v, true); }); d.setUint32(o + 10, crc, true); d.setUint32(o + 14, b.length, true); d.setUint32(o + 18, u.length, true); d.setUint16(o + 22, nm.length, true); });
+      c.setUint32(42, pos, true); out.push(h.buffer, nm, b); dir.push(c.buffer, nm); pos += 30 + nm.length + b.length;
+    }
+    var size = dir.reduce(function (a, d) { return a + d.byteLength; }, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x504b0506); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, pos, true);
+    return new Blob(out.concat(dir, [e.buffer]), { type: type || 'application/zip' });
+  };
+  V.hasPlan = function (w) { return !!w.plan && V.PLAN.some(function (f) { return (w.plan[f[0]] || '').trim(); }); };
+  /* 한 조에 한 쪽, 가로 A4 */
+  V.planDoc = async function (list) {
+    var x = function (t) { return V.esc(String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(^|[^\ud800-\udbff])[\udc00-\udfff]/g, '$1')); };
+    var p = function (t, size, color, bold, before, extra) { return '<w:p><w:pPr>' + (extra || '') + '<w:spacing w:before="' + before + '" w:after="0"/></w:pPr><w:r><w:rPr>' + (bold ? '<w:b/>' : '') + '<w:color w:val="' + color + '"/><w:sz w:val="' + size + '"/><w:szCs w:val="' + size + '"/></w:rPr><w:t xml:space="preserve">' + x(t) + '</w:t></w:r></w:p>'; };
+    var body = list.map(function (w, i) {
+      var h = p((w.team ? w.team + '조  ' : '') + (w.title || '제목 없음'), 56, '0B3C5D', true, 0, '<w:pStyle w:val="Heading1"/>' + (i ? '<w:pageBreakBefore/>' : ''));
+      if (!V.hasPlan(w)) return h + p('이 작품은 기획서 없이 왔어요.', 32, '42545F', false, 320);
+      return h + V.PLAN.map(function (f) { var t = (w.plan[f[0]] || '').trim(); return p(f[1], 22, '14606E', true, 300, '<w:keepNext/>') + p(t || '(안 적었어요)', 32, t ? '16232E' : '5B6C78', false, 40); }).join('');
+    }).join('');
+    var H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', P = 'http://schemas.openxmlformats.org/package/2006/', O = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
+    var b = await V.zip([
+      ['[Content_Types].xml', H + '<Types xmlns="' + P + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="' + O + 'document.main+xml"/><Override PartName="/word/styles.xml" ContentType="' + O + 'styles+xml"/></Types>'],
+      ['_rels/.rels', H + '<Relationships xmlns="' + P + 'relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="word/document.xml"/></Relationships>'],
+      ['word/_rels/document.xml.rels', H + '<Relationships xmlns="' + P + 'relationships"><Relationship Id="rId1" Type="' + R + '/styles" Target="styles.xml"/></Relationships>'],
+      ['word/styles.xml', H + '<w:styles ' + W + '><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="맑은 고딕" w:hAnsi="맑은 고딕" w:eastAsia="맑은 고딕"/><w:lang w:val="en-US" w:eastAsia="ko-KR"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style></w:styles>'],
+      ['word/document.xml', H + '<w:document ' + W + '><w:body>' + body + '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1000" w:right="1300" w:bottom="900" w:left="1300" w:header="600" w:footer="600" w:gutter="0"/></w:sectPr></w:body></w:document>']
+    ]);
+    return new Uint8Array(await b.arrayBuffer());
+  };
+  /* works: 발표 화면의 작품 목록. 파일은 학생이 내는 제출 파일과 같아서 인터넷 없이 열리고, 발표 화면에 다시 넣을 수도 있어요 */
+  V.saveAll = async function (works, lib) {
+    var used = {}, d = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n; }, root = '여수VR_학생작품_' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+    var files = works.map(function (w) {
+      var n = w.team ? V.fname(w, '') : V.fname({ team: 0, title: w.title || '작품' }, '').replace(/^0조/, '조모름'), k = n, i = 2; while (used[k]) k = n + '_' + i++; used[k] = 1;
+      return [root + '/작품/' + k + '.html', V.build(w.code, lib, w)];
+    });
+    files.unshift([root + '/기획서_모음.docx', await V.planDoc(works)]);
+    return { blob: await V.zip(files), name: root + '.zip' };
+  };
 })(window);
 </script>
 <script>// 여기만 고치면 돼요.
@@ -253,7 +308,7 @@ var t=this.environmentData.groundDensity;if(e){var o="none"!=this.environmentDat
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},V=VRK,cfg=window.VRK_CONFIG||{},relay=V.relay(cfg),TEAMS=cfg.TEAMS||10;
-var W=[],SEEN={},cur=null,db=null,fails=0,got=false; /* W: 받은 작품, SEEN: 조마다 마지막으로 받은 보낸 시각, cur: 지금 띄운 작품(새로 와도 안 바뀌어요) */
+var saving=false,W=[],SEEN={},cur=null,db=null,fails=0,got=false; /* W: 받은 작품, SEEN: 조마다 마지막으로 받은 보낸 시각, cur: 지금 띄운 작품(새로 와도 안 바뀌어요) */
 var tag=function(id){var t=$(id).textContent;return function(){return'<script>'+t+'<\/script>'}},lib={aframe:tag('L-aframe'),env:tag('L-env'),helper:tag('L-helper')};
 /* 새로 고치거나 인터넷이 끊겨도 남게 이 PC에만 저장해요 */
 var store=function(){if(!db)return;try{var o=db.transaction('w','readwrite').objectStore('w');o.put(W,'all');o.put(SEEN,'seen')}catch(e){}};
@@ -270,26 +325,33 @@ function row(team,w){var li=document.createElement('li'),b=document.createElemen
   s.append(i,btn('그림 저장',async function(){V.save(await V.toPng(w.code,w),V.fname(w,'.png'))},name(w)+' 그림 저장'),btn('빼기',function(){W.splice(W.indexOf(w),1);store();draw()},name(w)+' 빼기'));
   li.append(btn('발표',function(){open(w)},name(w)+' 발표'));return li}
 function draw(){sort();var L=$('list');L.textContent='';var rows=[];for(var n=1;n<=TEAMS;n++)rows.push(row(n,W[find(n)]));W.forEach(function(w){if(!w.team||w.team>TEAMS)rows.push(row(w.team,w))});rows.forEach(function(r){L.appendChild(r)});
-  var one=rows.length<7;L.style.gridTemplateColumns=one?'1fr':'';L.style.gridTemplateRows='repeat('+(one?rows.length:Math.ceil(rows.length/2))+',auto)';$('start').disabled=!W.length;$('start').textContent=W.some(function(w){return w.done})&&W.some(function(w){return!w.done})?'이어서 발표':'첫 팀부터 발표';nav();net()}
+  var one=rows.length<7;L.style.gridTemplateColumns=one?'1fr':'';L.style.gridTemplateRows='repeat('+(one?rows.length:Math.ceil(rows.length/2))+',auto)';$('start').disabled=!W.length;$('all').disabled=!W.length||saving;$('start').textContent=W.some(function(w){return w.done})&&W.some(function(w){return!w.done})?'이어서 발표':'첫 팀부터 발표';nav();net()}
 function net(state){if(state)net.s=state;var e=$('net'),n=0;for(var i=1;i<=TEAMS;i++)if(find(i)>=0)n++;var c=TEAMS+'개 조 중 '+n+'개 조가 냈어요.';e.className=net.s&&net.s!=='ok'?'bad':'';
   e.textContent=!relay?c:net.s==='ok'?c+' 새로 보내면 저절로 나와요.':net.s==='shut'?c+' 작품을 받는 기간이 끝났어요. USB 파일은 넣을 수 있어요.':net.s==='off'?c+' 인터넷이 끊겨 새 작품을 못 받고 있어요. 이미 받은 작품은 그대로 발표할 수 있어요.':'보낸 작품을 확인하는 중이에요.'}
 /* 인터넷으로 모으기: 몇 초마다 확인해요 */
 async function poll(){if(!relay||poll.on)return;poll.on=true;clearTimeout(poll.t);var bad=0,shut=0,ch=false,js=[];
   for(var n=1;n<=TEAMS;n++)js.push((async function(n){try{var at=await relay.peek('t'+n);if(typeof at!=='number'||SEEN[n]===at)return;var d=await relay.get('t'+n);if(!d||typeof d.code!=='string'||!d.code)return;
-      var w={team:n,title:String(d.title||'').slice(0,40),at:+d.at||Date.now(),code:d.code},j=find(n),first=!SEEN[n];SEEN[n]=d.at;ch=true;
+      var w={team:n,title:String(d.title||'').slice(0,40),at:+d.at||Date.now(),plan:V.plan5(d.plan),code:d.code},j=find(n),first=!SEEN[n];SEEN[n]=d.at;ch=true;
       if(j<0)W.push(w);else if(!(first&&W[j].usb&&W[j].at>w.at)){w.done=W[j].done;W[j]=w}
     }catch(e){bad++;if(/HTTP 40[13]/.test(e.message))shut++}})(n));
   await Promise.all(js);fails=bad?fails+1:0;if(ch)store();net.s=shut?'shut':!bad?'ok':fails>1||!got?'off':net.s;if(!bad)got=true;if(ch)draw();else net();poll.on=false;poll.t=setTimeout(poll,shut?60000:4000)}
 /* USB 파일 */
-async function take(files){var bad=[],n=0,up=[],old=[];for(var f of files){try{var w=await V.read(f);w.usb=true;var j=w.team?find(w.team):W.findIndex(function(o){return o.code===w.code});
+async function take(files){var bad=[],n=0,up=[],old=[];for(var f of files){try{var w=await V.read(f);w.usb=true;w.plan=V.plan5(w.plan);var j=w.team?find(w.team):W.findIndex(function(o){return o.code===w.code});
     if(j>=0){if(W[j].at<=w.at){if(W[j].code!==w.code)up.push(w.team+'조');w.done=W[j].done;W[j]=w}else if(W[j].code!==w.code)old.push(w.team+'조')}else W.push(w);n++}catch(e){bad.push(f.name+': '+e.message)}}
   store();draw();$('msg').textContent=[n?'파일 '+n+'개를 읽었어요.':'',up.length?up.join(', ')+'는 새 파일로 바꿨어요.':'',old.length?old.join(', ')+'는 이미 있는 작품이 더 새것이라 그대로 뒀어요. 파일로 바꾸려면 먼저 빼기를 누르세요.':'',bad.length?'못 읽은 파일: '+bad.join(' / '):''].filter(Boolean).join('\n')}
+/* 모두 저장: 작품과 기획서를 ZIP 하나로 */
+async function all(){if(saving||!W.length)return;saving=true;var b=$('all'),m=$('msg'),list=W.slice();b.disabled=true;b.textContent='저장하는 중이에요';m.textContent='';
+  try{var z=await V.saveAll(list,lib),no=list.filter(function(w){return!V.hasPlan(w)}).map(function(w){return w.team?w.team+'조':w.title||'조를 모르는 작품'});V.save(z.blob,z.name);
+    m.textContent='다운로드 폴더에 '+z.name+' 저장. 작품 '+list.length+'개와 기획서 모음이 들어 있어요.'+(no.length?'\n기획서 없이 온 작품: '+no.join(', '):'')}
+  catch(e){m.textContent='저장하지 못했어요. 다시 눌러 주세요.'}
+  saving=false;b.textContent='모두 저장';b.disabled=!W.length}
 /* 띄우기 */
 function nav(){if(!cur)return;var k=(cur.team||99),i=W.findIndex(function(w){return w.at===cur.at&&w.team===cur.team});nav.p=i>=0?W[i-1]:W.filter(function(w){return(w.team||99)<k}).pop();nav.n=i>=0?W[i+1]:W.find(function(w){return(w.team||99)>k});$('prev').disabled=!nav.p;$('next').disabled=!nav.n;
   var j=cur.team?find(cur.team):-1;nav.f=j>=0&&W[j].at!==cur.at?W[j]:null;$('fresh').hidden=!nav.f}
 function play(){$('fr').srcdoc=V.build(cur.code,lib);$('fr').focus()}
 function open(w){w.done=true;store();cur={team:w.team,title:w.title,at:w.at,code:w.code};$('home').hidden=true;$('show').hidden=false;$('n').textContent=name(cur);$('hs').disabled=false;$('hs').textContent='헤드셋으로 보내기';nav();play()}
 function close(){$('fr').removeAttribute('srcdoc');cur=null;$('show').hidden=true;$('home').hidden=false;draw()}
+$('all').onclick=all;
 $('pickB').onclick=function(){$('f').click()};$('f').onchange=function(){take([].slice.call($('f').files));$('f').value=''};
 addEventListener('dragover',function(e){e.preventDefault();document.body.className='drag'});addEventListener('dragleave',function(e){if(!e.relatedTarget)document.body.className=''});
 addEventListener('drop',function(e){e.preventDefault();document.body.className='';take([].slice.call(e.dataTransfer.files))});

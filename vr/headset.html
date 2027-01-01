@@ -61,16 +61,19 @@ input[type=file]{position:absolute;opacity:0;pointer-events:none}
   var b64 = function (u) { var s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
   var unb64 = function (t) { return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); };
   /* 저장 파일 안에 원래 코드를 넣어 두어서, 발표 화면과 헤드셋이 다시 꺼내 써요 */
-  V.stamp = function (code, m) { return '<script type="text/vrk">' + b64(enc.encode(JSON.stringify({ v: 1, team: m.team, title: m.title || '', at: m.at || Date.now(), code: code }))) + '<\/script>'; };
+  V.stamp = function (code, m) { return '<script type="text/vrk">' + b64(enc.encode(JSON.stringify({ v: 1, team: m.team, title: m.title || '', at: m.at || Date.now(), plan: m.plan, code: code }))) + '<\/script>'; };
   V.fromHtml = function (s) { var m = /<script type="text\/vrk">([A-Za-z0-9+\/=]+)<\/script>/.exec(s); if (!m) return null; try { return JSON.parse(dec.decode(unb64(m[1]))); } catch (e) { return null; } };
   /* 그림 파일(PNG) 안에 코드를 넣고 꺼내요. 헤드셋 브라우저는 그림 파일을 가장 잘 받아요 */
   var T = null, crc = function (u) { if (!T) { T = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; } } var r = -1; for (var i = 0; i < u.length; i++) r = T[(r ^ u[i]) & 255] ^ (r >>> 8); return (r ^ -1) >>> 0; };
+  V.crc = crc;
+  /* 기획서 5칸만 골라요. 다 비어 있으면 없는 것으로 봐요 */
+  V.plan5 = function (p) { var o = {}, n = 0; if (p && typeof p === 'object') V.PLAN.forEach(function (f) { var t = typeof p[f[0]] === 'string' ? p[f[0]].trim().slice(0, 200) : ''; if (t) { o[f[0]] = t; n++; } }); return n ? o : undefined; };
   V.toPng = async function (code, m) {
     var c = document.createElement('canvas'); c.width = 960; c.height = 540; var x = c.getContext('2d');
     x.fillStyle = '#0B3C5D'; x.fillRect(0, 0, 960, 540); x.fillStyle = '#FF7A59'; x.fillRect(0, 500, 960, 40);
     x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = 'bold 190px "Malgun Gothic",sans-serif'; x.fillText(m.team + '조', 480, 270); x.font = 'bold 54px "Malgun Gothic",sans-serif'; x.fillText((m.title || 'VR 작품').slice(0, 16), 480, 390);
     var u = new Uint8Array(await (await new Promise(function (r) { c.toBlob(r, 'image/png'); })).arrayBuffer());
-    var body = enc.encode(JSON.stringify({ v: 1, team: m.team, title: m.title || '', at: m.at || Date.now(), code: code })), ch = new Uint8Array(12 + body.length), dv = new DataView(ch.buffer);
+    var body = enc.encode(JSON.stringify({ v: 1, team: m.team, title: m.title || '', at: m.at || Date.now(), plan: m.plan, code: code })), ch = new Uint8Array(12 + body.length), dv = new DataView(ch.buffer);
     dv.setUint32(0, body.length); ch.set(enc.encode('vrMk'), 4); ch.set(body, 8); dv.setUint32(8 + body.length, crc(ch.subarray(4, 8 + body.length)));
     var end = u.length - 12; return new Blob([u.subarray(0, end), ch, u.subarray(end)], { type: 'image/png' });
   };
@@ -88,7 +91,7 @@ input[type=file]{position:absolute;opacity:0;pointer-events:none}
   V.relay = function (cfg) {
     var url = cfg && cfg.DB_URL ? cfg.DB_URL.replace(/\/+$/, '') + '/vr/' + cfg.ROOM + '/' : ''; if (!url) return null;
     return {
-      send: async function (box, w) { var r = await fetch(url + box + '.json?print=silent', { method: 'PUT', body: JSON.stringify({ team: w.team, title: w.title || '', at: Date.now(), code: w.code }) }); if (!r.ok) throw Error('HTTP ' + r.status); },
+      send: async function (box, w) { var r = await fetch(url + box + '.json?print=silent', { method: 'PUT', body: JSON.stringify({ team: w.team, title: w.title || '', at: Date.now(), plan: w.plan, code: w.code }) }); if (!r.ok) throw Error('HTTP ' + r.status); },
       /* 보낸 시각만 먼저 보고, 바뀐 조만 작품을 받아요 */
       peek: async function (box) { var r = await fetch(url + box + '/at.json', { cache: 'no-store' }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); },
       get: async function (box) { var r = await fetch(url + box + '.json', { cache: 'no-store' }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); },
