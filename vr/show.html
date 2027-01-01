@@ -19,6 +19,10 @@ body.drag{box-shadow:inset 0 0 0 8px #f2b134}
 #show{position:fixed;inset:0;background:#000;display:grid;grid-template-rows:1fr auto}#show iframe{width:100%;height:100%;border:0}
 #cap{display:flex;align-items:center;gap:14px;background:#0b3c5d;padding:10px 20px}#cap .n{font-size:30px;font-weight:bold;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #msg{color:#ffe1a6;margin:8px 0 0;white-space:pre-line}#msg:empty{display:none}
+#plan{position:fixed;inset:0;background:#0b3c5d;overflow:auto;padding:36px 64px 40px}#plan.in{bottom:var(--cap,70px)}
+#plan .top{margin-bottom:10px;flex-wrap:nowrap}#plan h2{font-size:40px;margin:0;line-height:1.25}#plan dl{margin:0;max-width:1500px;font-size:var(--f,36px)}
+#plan dt{font-size:20px;font-weight:bold;color:#ffb39e;border-top:1px solid #3c6d88;padding-top:12px;margin-top:14px}#plan dd{margin:2px 0 0;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}#plan dd.no{opacity:.65}
+#list .b{display:flex;gap:8px}
 #fresh{border-color:#f2b134;color:#f2b134}
 .usb{margin:20px 0 0;font-size:17px;color:#cfe2ea;display:flex;gap:14px;align-items:center;flex-wrap:wrap}.usb button{font-size:16px;padding:7px 13px;border-width:1px}
 input[type=file]{display:none}
@@ -28,7 +32,8 @@ input[type=file]{display:none}
 <p class="usb"><button id="pickB">USB로 받은 파일 넣기</button><span>인터넷이 안 될 때만 써요. 파일을 이 화면에 끌어다 놓아도 돼요.</span></p>
 <input id="f" type="file" multiple accept=".html,.htm,.png,.txt"></div>
 <div id="show" hidden><iframe id="fr" title="발표 작품" sandbox="allow-scripts allow-pointer-lock" allow="autoplay; fullscreen"></iframe>
-<div id="cap"><span class="n" id="n"></span><button id="fresh" hidden>새로 보낸 작품 열기</button><button id="re">처음부터 다시</button><button id="hs">헤드셋으로 보내기</button><button id="prev">이전 팀</button><button id="next">다음 팀</button><button id="end">목록</button></div></div>
+<div id="cap"><span class="n" id="n"></span><button id="pl">기획서 보기</button><button id="fresh" hidden>새로 보낸 작품 열기</button><button id="re">처음부터 다시</button><button id="hs">헤드셋으로 보내기</button><button id="prev">이전 팀</button><button id="next">다음 팀</button><button id="end">목록</button></div></div>
+<div id="plan" role="dialog" aria-labelledby="pt" hidden><div class="top"><h2 id="pt"></h2><button id="px">닫기</button></div><dl id="pd"></dl></div>
 <script>/* 만들기, 헤드셋, 발표 화면이 함께 쓰는 부분 */
 (function (g) {
   var V = g.VRK = {}, enc = new TextEncoder(), dec = new TextDecoder();
@@ -323,7 +328,7 @@ function row(team,w){var li=document.createElement('li'),b=document.createElemen
   if(!w){li.className='none';t.textContent=SEEN[team]?'목록에서 뺐어요':'아직 안 냈어요';if(SEEN[team]&&relay)s.append(btn('다시 받기',function(){delete SEEN[team];poll()},team+'조 다시 받기'));return li}
   if(w.done)li.className='done';t.textContent=w.title||'제목 없음';t.title=t.textContent;var i=document.createElement('span');i.textContent=(w.done?'발표함 · ':'')+(w.usb?'USB 파일':when(w.at)+'에 보냄');
   s.append(i,btn('그림 저장',async function(){V.save(await V.toPng(w.code,w),V.fname(w,'.png'))},name(w)+' 그림 저장'),btn('빼기',function(){W.splice(W.indexOf(w),1);store();draw()},name(w)+' 빼기'));
-  li.append(btn('발표',function(){open(w)},name(w)+' 발표'));return li}
+  var k=document.createElement('div');k.className='b';k.append(btn('기획서',function(){plan(w)},name(w)+' 기획서 보기'),btn('발표',function(){open(w)},name(w)+' 발표'));li.append(k);return li}
 function draw(){sort();var L=$('list');L.textContent='';var rows=[];for(var n=1;n<=TEAMS;n++)rows.push(row(n,W[find(n)]));W.forEach(function(w){if(!w.team||w.team>TEAMS)rows.push(row(w.team,w))});rows.forEach(function(r){L.appendChild(r)});
   var one=rows.length<7;L.style.gridTemplateColumns=one?'1fr':'';L.style.gridTemplateRows='repeat('+(one?rows.length:Math.ceil(rows.length/2))+',auto)';$('start').disabled=!W.length;$('all').disabled=!W.length||saving;$('start').textContent=W.some(function(w){return w.done})&&W.some(function(w){return!w.done})?'이어서 발표':'첫 팀부터 발표';nav();net()}
 function net(state){if(state)net.s=state;var e=$('net'),n=0;for(var i=1;i<=TEAMS;i++)if(find(i)>=0)n++;var c=TEAMS+'개 조 중 '+n+'개 조가 냈어요.';e.className=net.s&&net.s!=='ok'?'bad':'';
@@ -348,15 +353,22 @@ async function all(){if(saving||!W.length)return;saving=true;var b=$('all'),m=$(
 /* 띄우기 */
 function nav(){if(!cur)return;var k=(cur.team||99),i=W.findIndex(function(w){return w.at===cur.at&&w.team===cur.team});nav.p=i>=0?W[i-1]:W.filter(function(w){return(w.team||99)<k}).pop();nav.n=i>=0?W[i+1]:W.find(function(w){return(w.team||99)>k});$('prev').disabled=!nav.p;$('next').disabled=!nav.n;
   var j=cur.team?find(cur.team):-1;nav.f=j>=0&&W[j].at!==cur.at?W[j]:null;$('fresh').hidden=!nav.f}
+/* 기획서 크게 보기: 목록에서는 화면 전체, 발표 중에는 아래 단추 줄만 남기고 작품 위에 덮어요 */
+function plan(w){var D=$('pd'),P=$('plan');plan.from=document.activeElement;$('pt').textContent=name(w)+' 기획서';D.textContent='';
+  if(V.hasPlan(w))V.PLAN.forEach(function(f){var a=document.createElement('dt'),b=document.createElement('dd'),s=w.plan[f[0]]||'';a.textContent=f[1];b.textContent=s||'안 적었어요';if(!s)b.className='no';D.append(a,b)});
+  else{var b=document.createElement('dd');b.textContent='이 작품은 기획서 없이 왔어요. 만들기 화면에서 5칸을 적고 다시 보내면 여기에 나와요.';D.append(b)}
+  P.className=cur?'in':'';P.style.setProperty('--cap',$('cap').offsetHeight+'px');P.hidden=false;P.scrollTop=0;$('px').hidden=!!cur;$('pl').textContent='작품 보기';
+  for(var z=36;z>=22;z-=2){P.style.setProperty('--f',z+'px');if(P.scrollHeight<=P.clientHeight)break}(cur?$('pl'):$('px')).focus()}
+function unplan(){if($('plan').hidden)return;$('plan').hidden=true;$('pl').textContent='기획서 보기';if(cur)$('fr').focus();else if(plan.from&&plan.from.isConnected)plan.from.focus()}
 function play(){$('fr').srcdoc=V.build(cur.code,lib);$('fr').focus()}
-function open(w){w.done=true;store();cur={team:w.team,title:w.title,at:w.at,code:w.code};$('home').hidden=true;$('show').hidden=false;$('n').textContent=name(cur);$('hs').disabled=false;$('hs').textContent='헤드셋으로 보내기';nav();play()}
-function close(){$('fr').removeAttribute('srcdoc');cur=null;$('show').hidden=true;$('home').hidden=false;draw()}
-$('all').onclick=all;
+function open(w){w.done=true;store();unplan();cur={team:w.team,title:w.title,at:w.at,plan:w.plan,code:w.code};$('home').hidden=true;$('show').hidden=false;$('n').textContent=name(cur);$('hs').disabled=false;$('hs').textContent='헤드셋으로 보내기';nav();play()}
+function close(){unplan();$('fr').removeAttribute('srcdoc');cur=null;$('show').hidden=true;$('home').hidden=false;draw()}
+$('all').onclick=all;$('px').onclick=unplan;$('pl').onclick=function(){$('plan').hidden?plan(cur):unplan()};addEventListener('keydown',function(e){if(e.key==='Escape')unplan()});
 $('pickB').onclick=function(){$('f').click()};$('f').onchange=function(){take([].slice.call($('f').files));$('f').value=''};
 addEventListener('dragover',function(e){e.preventDefault();document.body.className='drag'});addEventListener('dragleave',function(e){if(!e.relatedTarget)document.body.className=''});
 addEventListener('drop',function(e){e.preventDefault();document.body.className='';take([].slice.call(e.dataTransfer.files))});
 $('start').onclick=function(){open(W.find(function(w){return!w.done})||W[0])};
-$('next').onclick=function(){if(nav.n)open(nav.n)};$('prev').onclick=function(){if(nav.p)open(nav.p)};$('fresh').onclick=function(){if(nav.f)open(nav.f)};$('re').onclick=play;$('end').onclick=close;
+$('next').onclick=function(){if(nav.n)open(nav.n)};$('prev').onclick=function(){if(nav.p)open(nav.p)};$('fresh').onclick=function(){if(nav.f)open(nav.f)};$('re').onclick=function(){unplan();play()};$('end').onclick=close;
 if(!relay)$('hs').hidden=true;$('hs').onclick=async function(){var c=cur;$('hs').disabled=true;var ok=true;try{await relay.send('stage',c)}catch(e){ok=false}if(cur===c){$('hs').textContent=ok?'헤드셋으로 보냈어요':'못 보냈어요. 다시 누르기';$('hs').disabled=false}};
 load.then(function(){draw();poll()});
 })();
