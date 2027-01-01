@@ -1,6 +1,6 @@
 // 여기만 고치면 돼요.
 window.VRK_CONFIG = {
-  TEAMS: 5,                  // 조 개수
+  TEAMS: 10,                 // 조 개수
   ROOM: 'yeosu0105',         // 수업 이름 (영어와 숫자만)
   AI_NAME: 'Gemini',
   AI_URL: 'https://gemini.google.com/app',
